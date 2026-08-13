@@ -47,6 +47,7 @@ interface Rescue {
   x: number;
   y: number;
   saved: boolean;
+  savedAt?: number;
 }
 
 type WhaleKind = 'humpback' | 'blue' | 'whalemina';
@@ -79,6 +80,7 @@ interface LevelConfig {
   rescues: RescueKind[];
   tide?: boolean;
   name: string;
+  intro: string[];
 }
 
 type NearTarget =
@@ -106,12 +108,54 @@ const SCOUT_DELAY_MS = 4000;
 const SCOUT_RUN_MS = 12000;
 
 const LEVELS: LevelConfig[] = [
-  { trash: 6,  waterFrac: 0.15, drift: 0,   seagulls: 0, rescues: [],                        name: 'Sandy Start' },
-  { trash: 8,  waterFrac: 0.30, drift: 0.6, seagulls: 0, rescues: ['turtle'],                name: 'Wading In' },
-  { trash: 10, waterFrac: 0.40, drift: 1.2, seagulls: 1, rescues: ['gull', 'seal'],          name: 'Gull Trouble' },
-  { trash: 12, waterFrac: 0.50, drift: 1.8, seagulls: 2, rescues: ['gull', 'turtle'],        name: 'Rough Waters' },
-  { trash: 14, waterFrac: 0.60, drift: 2.6, seagulls: 3, rescues: ['gull', 'seal', 'turtle'], tide: true, name: 'Storm Surge' },
+  {
+    trash: 6, waterFrac: 0.15, drift: 0, seagulls: 0, rescues: [], name: 'Sandy Start',
+    intro: [
+      '🪣 First, grab the bucket — it holds 5 pieces of trash.',
+      '🗑️ When it’s full, dump it in the green Take-5 can.',
+      '✨ Clean up the whole beach to finish the level!',
+    ],
+  },
+  {
+    trash: 8, waterFrac: 0.30, drift: 0.6, seagulls: 0, rescues: ['turtle'], name: 'Wading In',
+    intro: [
+      '🌊 NEW: Some trash floats in the water — dive in and swim out to reach it!',
+      '🐢 NEW: A sea turtle needs help. Swim close and press SAVE!',
+    ],
+  },
+  {
+    trash: 10, waterFrac: 0.40, drift: 1.2, seagulls: 1, rescues: ['gull', 'seal'], name: 'Gull Trouble',
+    intro: [
+      '🐦 NEW: A hungry seagull will snatch trash right out of your bucket!',
+      '🗑️ Dump your bucket often to keep your trash safe.',
+      '🆘 A tangled seagull and a seal need rescuing!',
+    ],
+  },
+  {
+    trash: 12, waterFrac: 0.50, drift: 1.8, seagulls: 2, rescues: ['gull', 'turtle'], name: 'Rough Waters',
+    intro: [
+      '💨 The current is stronger — floating trash drifts faster.',
+      '🐦🐦 TWO seagulls are on patrol. Watch your bucket!',
+    ],
+  },
+  {
+    trash: 14, waterFrac: 0.60, drift: 2.6, seagulls: 3, rescues: ['gull', 'seal', 'turtle'], tide: true, name: 'Storm Surge',
+    intro: [
+      '🌊 NEW: The tide comes in and washes beach trash out to sea!',
+      '🏃 Clear the sand before the waves take it — then swim for the rest.',
+      '🐦 Three seagulls. Good luck, volunteer!',
+    ],
+  },
 ];
+
+const RESCUE_THANKS: Record<RescueKind, string> = {
+  gull:   'Squawk! Thank you! 🕊️',
+  seal:   'Arf arf! Thank you! 🦭',
+  turtle: 'Thank you, friend! 🐢',
+};
+
+const THANK_MS = 1400;   // thank-you bubble
+const LEAVE_MS = 2600;   // fly/swim away
 
 const RESCUE_TOASTS: Record<RescueKind, string> = {
   gull:   '+25 — You freed the seagull from the six-pack ring! Cut rings before you recycle them.',
@@ -448,58 +492,108 @@ function BucketSprite({ fill }: { fill: number }) {
 
 function WalkSprite({ moving, hasBucket, bucketFill }: { moving: boolean; hasBucket: boolean; bucketFill: number }) {
   return (
-    <div className={`relative w-9 h-16 ${moving ? 'walking' : ''}`}>
-      {/* hair */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-5 bg-amber-900 rounded-full" />
-      <div className="absolute -top-1 left-1/2 translate-x-1 w-2.5 h-2.5 bg-amber-900 rounded-full" />
-      {/* head */}
-      <div className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-5 bg-orange-200 rounded-full">
-        <div className="absolute top-1.5 left-1 w-1 h-1 bg-gray-800 rounded-full" />
-        <div className="absolute top-1.5 right-1 w-1 h-1 bg-gray-800 rounded-full" />
-        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-2 h-0.5 bg-orange-400 rounded-full" />
-      </div>
-      {/* body: green Take-5 tee */}
-      <div className="absolute left-1/2 -translate-x-1/2 w-7 h-6 bg-green-500 rounded-lg" style={{ top: '22px' }}>
-        <div className="absolute inset-x-0 top-1 text-center text-[6px] font-black text-white leading-none">5</div>
-      </div>
+    <div className={`relative w-14 h-[90px] ${moving ? 'walking' : ''}`}>
+      <svg viewBox="0 0 40 64" className="w-full h-full drop-shadow-sm">
+        {/* legs (animated) */}
+        <g className="player-leg player-leg-l">
+          <rect x="13" y="48" width="5" height="12" rx="2.5" fill="#fed7aa" />
+          <ellipse cx="15.5" cy="60.5" rx="3.4" ry="2" fill="#f472b6" />
+        </g>
+        <g className="player-leg player-leg-r">
+          <rect x="22" y="48" width="5" height="12" rx="2.5" fill="#fed7aa" />
+          <ellipse cx="24.5" cy="60.5" rx="3.4" ry="2" fill="#f472b6" />
+        </g>
+        {/* shorts */}
+        <path d="M12 42 H28 V49 H21.5 L20 46 L18.5 49 H12 Z" fill="#2563eb" />
+        {/* arms */}
+        <path d="M12 26 C8.5 29 7 33 7.5 37" stroke="#fed7aa" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M28 26 C31.5 29 33 32 33 35" stroke="#fed7aa" strokeWidth="4" fill="none" strokeLinecap="round" />
+        {/* torso: green Take-5 tee */}
+        <path d="M12 25 C12 22 15 20 20 20 C25 20 28 22 28 25 L28 43 L12 43 Z" fill="#22c55e" />
+        <path d="M12 25 C12 22 15 20 20 20 C25 20 28 22 28 25 L28 27 C24 25.5 16 25.5 12 27 Z" fill="#16a34a" opacity="0.5" />
+        <text x="20" y="37" fontSize="10" fontWeight="900" fill="#ffffff" textAnchor="middle" fontFamily="Arial, sans-serif">5</text>
+        {/* head */}
+        <circle cx="20" cy="11.5" r="8" fill="#fed7aa" />
+        {/* hair + bun */}
+        <path d="M12 11.5 C11 4.5 15.5 1.5 20 1.5 C24.5 1.5 29 4.5 28 11.5 C26 7.5 23 6 20 6 C17 6 14 7.5 12 11.5 Z" fill="#92400e" />
+        <circle cx="26.5" cy="3.5" r="3.2" fill="#92400e" />
+        {/* face */}
+        <circle cx="16.8" cy="11.5" r="1.2" fill="#1f2937" />
+        <circle cx="23.2" cy="11.5" r="1.2" fill="#1f2937" />
+        <circle cx="17.2" cy="11" r="0.4" fill="#ffffff" />
+        <circle cx="23.6" cy="11" r="0.4" fill="#ffffff" />
+        <path d="M17 15.5 Q20 17.8 23 15.5" stroke="#c2410c" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+        <circle cx="14" cy="14" r="1.4" fill="#fda4af" opacity="0.55" />
+        <circle cx="26" cy="14" r="1.4" fill="#fda4af" opacity="0.55" />
+      </svg>
       {/* bucket in hand once collected */}
       {hasBucket && (
-        <div className="absolute" style={{ top: '30px', right: '-8px' }}>
+        <div className="absolute" style={{ top: '48px', right: '-10px' }}>
           <BucketSprite fill={bucketFill} />
         </div>
       )}
-      {/* shorts */}
-      <div className="absolute left-1/2 -translate-x-1/2 w-6 h-3 bg-blue-600 rounded-sm" style={{ top: '44px' }} />
-      {/* legs */}
-      <div className="player-leg player-leg-l absolute w-2 h-5 bg-orange-200 rounded-b-full" style={{ top: '54px', left: '9px' }} />
-      <div className="player-leg player-leg-r absolute w-2 h-5 bg-orange-200 rounded-b-full" style={{ top: '54px', right: '9px' }} />
     </div>
   );
 }
 
 function SwimSprite({ hasBucket, bucketFill }: { hasBucket: boolean; bucketFill: number }) {
   return (
-    <div className="relative w-12 h-10 swim-bob">
-      {/* reaching arm */}
-      <div className="absolute top-3 -left-1 w-6 h-2 bg-orange-200 rounded-full" style={{ transform: 'rotate(-20deg)' }} />
-      {/* hair + head */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-5 bg-amber-900 rounded-full" />
-      <div className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-5 bg-orange-200 rounded-full">
-        <div className="absolute top-1.5 left-1 w-1 h-1 bg-gray-800 rounded-full" />
-        <div className="absolute top-1.5 right-1 w-1 h-1 bg-gray-800 rounded-full" />
-      </div>
-      {/* shoulders in the water */}
-      <div className="absolute top-5 left-1/2 -translate-x-1/2 w-8 h-3 bg-green-500 rounded-full" />
+    <div className="relative w-16 h-[53px] swim-bob">
+      <svg viewBox="0 0 48 40" className="w-full h-full">
+        {/* reaching arm */}
+        <path d="M5 21 C10 16 16 14 22 15" stroke="#fed7aa" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+        {/* shoulders at the waterline */}
+        <path d="M17 22 C20 18.5 32 18.5 35 22 C33 26.5 19 26.5 17 22 Z" fill="#22c55e" />
+        {/* head */}
+        <circle cx="27" cy="13" r="7.5" fill="#fed7aa" />
+        <path d="M19.5 13 C18.8 6.5 23 3.8 27 3.8 C31 3.8 35.2 6.5 34.5 13 C32.5 9.5 30 8 27 8 C24 8 21.5 9.5 19.5 13 Z" fill="#92400e" />
+        <circle cx="33" cy="5.5" r="2.8" fill="#92400e" />
+        <circle cx="24.2" cy="13" r="1.1" fill="#1f2937" />
+        <circle cx="29.8" cy="13" r="1.1" fill="#1f2937" />
+        <path d="M24.5 16.5 Q27 18.3 29.5 16.5" stroke="#c2410c" strokeWidth="1" fill="none" strokeLinecap="round" />
+        {/* splash */}
+        <ellipse cx="24" cy="31" rx="20" ry="3.6" fill="#ffffff" opacity="0.55" />
+        <ellipse cx="4.5" cy="28.5" rx="4" ry="2" fill="#ffffff" opacity="0.7" />
+        <ellipse cx="43" cy="28.5" rx="4" ry="2" fill="#ffffff" opacity="0.7" />
+      </svg>
       {/* bucket bobbing alongside */}
       {hasBucket && (
         <div className="absolute -right-2 top-2">
           <BucketSprite fill={bucketFill} />
         </div>
       )}
-      {/* splash line */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-2.5 bg-white/60 rounded-full blur-[1px]" />
-      <div className="absolute bottom-1 -left-1 w-3 h-1.5 bg-white/70 rounded-full" />
-      <div className="absolute bottom-1 -right-1 w-3 h-1.5 bg-white/70 rounded-full" />
+    </div>
+  );
+}
+
+function DiveSprite() {
+  // streamlined head-first plunge shown briefly when entering the water
+  return (
+    <div className="relative w-16 h-16 dive-anim">
+      <svg viewBox="0 0 64 64" className="w-full h-full drop-shadow-sm">
+        <g transform="rotate(38 32 32)">
+          {/* legs together, trailing */}
+          <path d="M8 28 L22 28" stroke="#fed7aa" strokeWidth="5" strokeLinecap="round" />
+          <ellipse cx="7" cy="28" rx="3" ry="2.2" fill="#f472b6" />
+          {/* shorts */}
+          <rect x="20" y="24.5" width="8" height="7" rx="2" fill="#2563eb" />
+          {/* torso */}
+          <path d="M26 24 C33 22.5 38 22.5 42 25 L42 31 C38 33.5 33 33.5 26 32 Z" fill="#22c55e" />
+          {/* arms extended past the head */}
+          <path d="M40 25.5 C48 23.5 54 23.5 59 25.5" stroke="#fed7aa" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+          <path d="M40 30.5 C48 32 54 32 59 30.5" stroke="#fed7aa" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+          {/* head tucked between the arms */}
+          <circle cx="47" cy="28" r="6" fill="#fed7aa" />
+          <path d="M41.5 26 C42 21.5 45 20 47.5 20 C50.5 20 53 22 52.8 26 C50.8 23.5 49 22.8 47 22.8 C45 22.8 43 24 41.5 26 Z" fill="#92400e" />
+          <circle cx="52" cy="21.5" r="2.2" fill="#92400e" />
+        </g>
+        {/* splash burst at entry */}
+        <ellipse cx="48" cy="52" rx="13" ry="3.5" fill="#ffffff" opacity="0.75" />
+        <path d="M38 50 C39 45 41 42 44 40" stroke="#ffffff" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.8" />
+        <path d="M58 50 C57 45 55 42 52 40" stroke="#ffffff" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.8" />
+        <circle cx="36" cy="44" r="1.4" fill="#ffffff" opacity="0.8" />
+        <circle cx="60" cy="44" r="1.4" fill="#ffffff" opacity="0.8" />
+      </svg>
     </div>
   );
 }
@@ -580,14 +674,24 @@ function BobbleScout({ headSrc, uniform }: { headSrc: string; uniform: Uniform }
 
 function SeagullSprite() {
   return (
-    <div className="relative w-10 h-6">
-      <div className="gull-wing absolute top-0 left-0 w-4 h-3 bg-gray-100 rounded-t-full border border-gray-300/50" style={{ transformOrigin: 'bottom right' }} />
-      <div className="absolute top-2 left-2 w-6 h-3 bg-white rounded-full border border-gray-300/50" />
-      <div className="gull-wing-r absolute top-0 right-1 w-4 h-3 bg-gray-200 rounded-t-full border border-gray-300/50" style={{ transformOrigin: 'bottom left' }} />
-      <div className="absolute top-2 -right-0.5 w-2.5 h-2.5 bg-white rounded-full" />
-      <div className="absolute top-3 -right-1.5 w-2 h-1 bg-orange-400 rounded-r-full" />
-      <div className="absolute w-0.5 h-0.5 bg-gray-800 rounded-full" style={{ top: '10px', right: '1px' }} />
-    </div>
+    <svg viewBox="0 0 50 30" className="w-[50px] h-[30px] drop-shadow-sm">
+      {/* far wing */}
+      <path className="gull-wing-r" d="M24 14 C19 5 11 1 3 3 C8 8 15 13 23 15 Z" fill="#cbd5e1" />
+      {/* tail feathers */}
+      <path d="M4 19 L13 16.5 L12.5 21.5 Z" fill="#e2e8f0" />
+      {/* body */}
+      <path d="M8 19 C13 14.5 25 13 33 15.5 C38 17 40.5 19.5 39.5 21.5 C35 25.5 17 25.5 10 22.5 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.6" />
+      {/* neck + head */}
+      <path d="M33 16 C33.5 11 36.5 7.5 40 7.5 C43.2 7.5 45.5 9.8 45.5 12.8 C45.5 15.8 43 17.8 40 17.8 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.5" />
+      <circle cx="41.7" cy="11.6" r="1.2" fill="#1f2937" />
+      <circle cx="42" cy="11.2" r="0.4" fill="#ffffff" />
+      {/* beak */}
+      <path d="M45.5 11.8 L50 13 L45.5 14.6 Z" fill="#fb923c" />
+      {/* near wing */}
+      <path className="gull-wing" d="M22 15 C19 5 11 0 3 1 C6 8 13 14 21 17 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" />
+      {/* wingtip */}
+      <path d="M6 3 C4.5 2.5 3.5 2 3 1 C5 1 7 1.5 8.5 2.5 Z" fill="#94a3b8" />
+    </svg>
   );
 }
 
@@ -595,60 +699,94 @@ function SeagullSprite() {
 
 function RescueSprite({ kind }: { kind: RescueKind }) {
   if (kind === 'gull') {
-    // seagull tangled in a six-pack ring on the sand
+    // seagull sitting on the sand, tangled in a six-pack ring
     return (
-      <div className="relative w-12 h-9">
-        <div className="gull-flutter absolute top-0 left-1 w-4 h-3 bg-gray-100 rounded-t-full border border-gray-300/50" style={{ transformOrigin: 'bottom right' }} />
-        <div className="absolute top-2.5 left-2.5 w-7 h-4 bg-white rounded-full border border-gray-300/60" />
-        <div className="absolute top-1.5 right-1 w-3 h-3 bg-white rounded-full" />
-        <div className="absolute top-2.5 -right-1 w-2.5 h-1 bg-orange-400 rounded-r-full" />
-        <div className="absolute w-0.5 h-0.5 bg-gray-800 rounded-full" style={{ top: '9px', right: '5px' }} />
-        {/* the tangled six-pack ring */}
-        <div className="absolute bottom-0 left-1 w-10 h-5 opacity-90">
-          <div className="absolute top-0 left-0 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
-          <div className="absolute top-1 left-3 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
-          <div className="absolute top-0 right-0 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
-        </div>
-      </div>
+      <svg viewBox="0 0 52 36" className="w-[52px] h-9 drop-shadow-sm">
+        {/* fluttering wing */}
+        <path className="gull-flutter" d="M20 13 C16 4 9 1 3 3 C7 8 13 13 19 16 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" />
+        {/* plump sitting body */}
+        <path d="M8 27 C9 19 18 14.5 28 16 C36 17 41 21 41 25.5 C40 30 32 32.5 23 32.5 C15 32.5 9.5 30.5 8 27 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.6" />
+        {/* tail poking out */}
+        <path d="M4 24 L10 21.5 L9.5 26 Z" fill="#e2e8f0" />
+        {/* neck + head, looking back worried */}
+        <path d="M34 17 C34.5 12.5 36.5 9 40 9 C43 9 45 11 45 13.8 C45 16.5 42.8 18.3 40 18.3 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.5" />
+        <circle cx="41.5" cy="12.8" r="1.2" fill="#1f2937" />
+        <circle cx="41.8" cy="12.4" r="0.4" fill="#ffffff" />
+        {/* worried brow */}
+        <path d="M39.5 10.2 L42.5 9.4" stroke="#94a3b8" strokeWidth="0.9" strokeLinecap="round" />
+        {/* beak, open (squawking for help) */}
+        <path d="M45 12.6 L49.5 12 L45.5 13.8 Z" fill="#fb923c" />
+        <path d="M45.2 14.2 L49 15.4 L45 15.4 Z" fill="#f97316" />
+        {/* tangled six-pack ring across the body */}
+        <g stroke="#9ca3af" strokeWidth="2.2" fill="none" opacity="0.95">
+          <circle cx="16" cy="26" r="4.6" />
+          <circle cx="25.5" cy="27" r="4.6" />
+          <circle cx="35" cy="26" r="4.6" />
+        </g>
+      </svg>
     );
   }
   if (kind === 'seal') {
     return (
-      <div className="relative w-14 h-8 rescue-bob">
-        {/* body */}
-        <div className="absolute bottom-1 left-0 w-12 h-5 bg-gray-400 rounded-full" />
-        <div className="absolute bottom-1.5 left-1 w-9 h-3 bg-gray-300 rounded-full" />
-        {/* head */}
-        <div className="absolute top-0 right-0 w-5 h-5 bg-gray-400 rounded-full">
-          <div className="absolute top-1.5 left-1 w-1 h-1 bg-gray-900 rounded-full" />
-          <div className="absolute top-3 left-2.5 w-1.5 h-1 bg-gray-600 rounded-full" />
-        </div>
+      <svg viewBox="0 0 64 38" className="w-16 h-[38px] rescue-bob drop-shadow-sm">
         {/* tail flipper */}
-        <div className="absolute bottom-0.5 -left-1.5 w-3 h-3 bg-gray-400 rounded-l-full" style={{ transform: 'rotate(20deg)' }} />
-        {/* splash */}
-        <div className="absolute -bottom-0.5 left-1 w-12 h-1.5 bg-white/50 rounded-full blur-[1px]" />
-      </div>
+        <path d="M2 27 C5 21 9 19.5 13 21.5 C10 24 8 28 8 31.5 C5.5 30.5 3 29 2 27 Z" fill="#94a3b8" />
+        {/* body */}
+        <path d="M8 30 C11 18 25 12.5 39 15.5 C49 17.5 55 22.5 57 27.5 C54.5 32 45 34 32 34 C20.5 34 11 32.5 8 30 Z" fill="#9ca3af" />
+        {/* pale belly */}
+        <path d="M15 31 C21 26 37 25 50 29 C46 32 36 33 27 33 C22 33 17.5 32.2 15 31 Z" fill="#d1d5db" opacity="0.9" />
+        {/* speckles */}
+        <circle cx="24" cy="21" r="0.8" fill="#6b7280" opacity="0.6" />
+        <circle cx="31" cy="18.5" r="0.7" fill="#6b7280" opacity="0.6" />
+        <circle cx="38" cy="21" r="0.8" fill="#6b7280" opacity="0.6" />
+        {/* head */}
+        <circle cx="51" cy="15.5" r="8.8" fill="#9ca3af" />
+        {/* muzzle */}
+        <ellipse cx="56.5" cy="18.5" rx="4.8" ry="3.6" fill="#d1d5db" />
+        <ellipse cx="59.5" cy="15.8" rx="1.8" ry="1.4" fill="#1f2937" />
+        {/* eye */}
+        <circle cx="49.5" cy="13" r="1.7" fill="#1f2937" />
+        <circle cx="50.1" cy="12.4" r="0.55" fill="#ffffff" />
+        {/* whiskers */}
+        <g stroke="#e5e7eb" strokeWidth="0.7" strokeLinecap="round">
+          <line x1="58.5" y1="18.5" x2="63.5" y2="17.5" />
+          <line x1="58.5" y1="20" x2="63.5" y2="20.8" />
+          <line x1="54" y1="20.5" x2="51" y2="23" />
+        </g>
+        {/* front flipper */}
+        <path d="M33 31 C35 25.5 39.5 23.5 44 25 C42 29 38.5 32 34 33 Z" fill="#6b7280" />
+        {/* waterline */}
+        <ellipse cx="30" cy="35.5" rx="27" ry="2.3" fill="#ffffff" opacity="0.55" />
+      </svg>
     );
   }
-  // turtle
+  // sea turtle
   return (
-    <div className="relative w-12 h-8 rescue-bob">
-      {/* shell */}
-      <div className="absolute bottom-1 left-1 w-9 h-5 bg-green-700 rounded-[50%] border border-green-900/40">
-        <div className="absolute top-1 left-2 w-2 h-1.5 bg-green-600 rounded-sm" />
-        <div className="absolute top-1 left-4.5 w-2 h-1.5 bg-green-600 rounded-sm" style={{ left: '18px' }} />
-        <div className="absolute bottom-1 left-3 w-2 h-1.5 bg-green-600 rounded-sm" />
-      </div>
+    <svg viewBox="0 0 56 34" className="w-14 h-[34px] rescue-bob drop-shadow-sm">
+      {/* back flippers */}
+      <path d="M7 23 C3.5 24.5 2 27.5 3 30 C7 30 10.5 27.5 12.5 24.5 Z" fill="#16a34a" />
+      <path d="M14 11 C11 8.5 7.5 8 5.5 9 C7.5 12 11 13.5 14 13.5 Z" fill="#16a34a" />
+      {/* shell dome */}
+      <path d="M10 22.5 C10 13 18.5 8 28 8 C37.5 8 46 13 46 22.5 C40 26.5 16 26.5 10 22.5 Z" fill="#15803d" />
+      {/* shell rim */}
+      <path d="M10 22.5 C16 26.5 40 26.5 46 22.5 C46 25 40 27.5 28 27.5 C16 27.5 10 25 10 22.5 Z" fill="#a3e635" opacity="0.9" />
+      {/* scute pattern */}
+      <g stroke="#4ade80" strokeWidth="1" fill="none" opacity="0.75">
+        <path d="M19.5 9.5 C18.5 14 18.5 18.5 19.5 23.5" />
+        <path d="M28 8 L28 25" />
+        <path d="M36.5 9.5 C37.5 14 37.5 18.5 36.5 23.5" />
+        <path d="M11.5 17 C22 13.5 34 13.5 44.5 17" />
+      </g>
       {/* head */}
-      <div className="absolute top-0.5 right-0 w-3.5 h-3.5 bg-green-500 rounded-full">
-        <div className="absolute top-1 left-0.5 w-0.5 h-0.5 bg-gray-900 rounded-full" />
-      </div>
-      {/* flippers */}
-      <div className="absolute bottom-0 left-0 w-3 h-1.5 bg-green-500 rounded-full" style={{ transform: 'rotate(-25deg)' }} />
-      <div className="absolute bottom-0 right-2 w-3 h-1.5 bg-green-500 rounded-full" style={{ transform: 'rotate(25deg)' }} />
-      {/* splash */}
-      <div className="absolute -bottom-0.5 left-1 w-10 h-1.5 bg-white/50 rounded-full blur-[1px]" />
-    </div>
+      <circle cx="49.5" cy="16.5" r="5.2" fill="#22c55e" />
+      <circle cx="51.3" cy="15" r="1.25" fill="#14532d" />
+      <circle cx="51.7" cy="14.6" r="0.4" fill="#ffffff" />
+      <path d="M53.2 18.5 C52 19.6 50.3 19.7 49.2 19" stroke="#14532d" strokeWidth="0.8" fill="none" strokeLinecap="round" />
+      {/* front flipper */}
+      <path d="M38 25 C41.5 26.5 44.5 29.5 43.5 32 C39 32 35 29.5 33 26.5 Z" fill="#16a34a" />
+      {/* waterline */}
+      <ellipse cx="28" cy="31" rx="24" ry="2.1" fill="#ffffff" opacity="0.5" />
+    </svg>
   );
 }
 
@@ -657,29 +795,61 @@ function RescueSprite({ kind }: { kind: RescueKind }) {
 function WhaleSprite({ kind }: { kind: WhaleKind }) {
   if (kind === 'humpback') {
     return (
-      <div className="relative w-24 h-12">
-        <div className="whale-spout absolute -top-3 left-4 w-0.5 h-4 bg-white/70 rounded-full" />
-        <div className="whale-spout absolute -top-2 left-5 w-0.5 h-3 bg-white/60 rounded-full" style={{ transform: 'rotate(20deg)' }} />
-        {/* arched back */}
-        <div className="absolute bottom-0 left-0 w-20 h-9 bg-slate-600 rounded-t-[70%]" />
-        <div className="absolute bottom-0 left-1 w-18 h-4 bg-slate-500/60 rounded-t-full" style={{ width: '72px' }} />
-        {/* dorsal fin */}
-        <div className="absolute top-0 left-10 w-3 h-3 bg-slate-700" style={{ clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
-        {/* fluke */}
-        <div className="absolute bottom-0 right-0 w-6 h-5 bg-slate-600" style={{ clipPath: 'polygon(50% 100%, 0 0, 45% 35%, 55% 35%, 100% 0)' }} />
+      <div className="relative w-28 h-14">
+        <div className="whale-spout absolute -top-4 left-6 w-1 h-5 bg-white/70 rounded-full" />
+        <div className="whale-spout absolute -top-3 left-8 w-0.5 h-4 bg-white/60 rounded-full" style={{ transform: 'rotate(18deg)', animationDelay: '-0.5s' }} />
+        <svg viewBox="0 0 112 56" className="w-full h-full drop-shadow-md">
+          {/* arched back */}
+          <path d="M2 56 C6 32 22 14 48 13 C68 12.5 82 24 88 56 Z" fill="#475569" />
+          {/* lighter sheen along the arch */}
+          <path d="M9 56 C14 36 27 21 46 17 C36 23 24 34 20 56 Z" fill="#64748b" opacity="0.55" />
+          {/* knobby dorsal fin */}
+          <path d="M50 13 C52 8.5 56 8 58.5 11 C56 10 53 10.5 50 13 Z" fill="#334155" />
+          {/* blowhole */}
+          <ellipse cx="30" cy="19" rx="1.8" ry="0.9" fill="#1e293b" />
+          {/* barnacle patches */}
+          <circle cx="22" cy="27" r="1" fill="#cbd5e1" opacity="0.7" />
+          <circle cx="26" cy="23.5" r="0.7" fill="#cbd5e1" opacity="0.6" />
+          <circle cx="19" cy="31" r="0.7" fill="#cbd5e1" opacity="0.6" />
+          {/* long pectoral fin (humpbacks' signature) */}
+          <path d="M62 40 C70 38 78 40 83 45 C77 47 68 47 62 44 Z" fill="#94a3b8" opacity="0.9" />
+          {/* throat grooves */}
+          <g stroke="#334155" strokeWidth="0.8" opacity="0.6">
+            <path d="M58 34 C66 32 76 34 84 40" fill="none" />
+            <path d="M56 39 C64 37 74 39 82 45" fill="none" />
+          </g>
+          {/* rising fluke */}
+          <path d="M92 56 C94 44 94 36 90 28 C96 32 101 32 108 27 C104 36 104 46 107 56 Z" fill="#475569" />
+          <path d="M95 56 C96.5 47 96.5 40 94.5 34 C98 37 101 37 105 34 C102 41 102 49 104 56 Z" fill="#64748b" opacity="0.5" />
+        </svg>
       </div>
     );
   }
   if (kind === 'blue') {
     return (
-      <div className="relative w-32 h-10">
-        <div className="whale-spout absolute -top-5 left-4 w-1 h-6 bg-white/70 rounded-full" />
-        <div className="whale-spout absolute -top-4 left-6 w-0.5 h-5 bg-white/60 rounded-full" style={{ transform: 'rotate(15deg)' }} />
-        {/* long back */}
-        <div className="absolute bottom-0 left-0 w-28 h-6 bg-sky-800 rounded-t-[100%_100%]" style={{ borderRadius: '100% 100% 0 0 / 220% 220% 0 0' }} />
-        <div className="absolute bottom-0 left-2 w-24 h-3 bg-sky-700/70 rounded-t-full" />
-        {/* tiny dorsal fin far back */}
-        <div className="absolute top-1 right-6 w-2 h-2 bg-sky-900" style={{ clipPath: 'polygon(0 100%, 60% 0, 100% 100%)' }} />
+      <div className="relative w-36 h-11">
+        <div className="whale-spout absolute -top-6 left-7 w-1.5 h-7 bg-white/70 rounded-full" />
+        <div className="whale-spout absolute -top-5 left-10 w-1 h-6 bg-white/60 rounded-full" style={{ transform: 'rotate(15deg)', animationDelay: '-0.7s' }} />
+        <svg viewBox="0 0 144 44" className="w-full h-full drop-shadow-md">
+          {/* immense streamlined back */}
+          <path d="M2 44 C8 26 26 14 58 12 C94 10 122 20 142 44 Z" fill="#3b5b8f" />
+          {/* mottled blue-gray patches (how blue whales really look) */}
+          <g fill="#6d87b5" opacity="0.45">
+            <ellipse cx="38" cy="26" rx="7" ry="3" />
+            <ellipse cx="60" cy="20" rx="8" ry="3.5" />
+            <ellipse cx="86" cy="24" rx="7" ry="3" />
+            <ellipse cx="108" cy="30" rx="6" ry="2.5" />
+          </g>
+          {/* sheen */}
+          <path d="M10 44 C16 30 32 19 56 15 C42 22 26 32 22 44 Z" fill="#54739f" opacity="0.6" />
+          {/* splash guard + blowhole */}
+          <path d="M22 21 C25 18.5 29 18.5 32 21 L30 22.5 C28 21.5 26 21.5 24 22.5 Z" fill="#2c4a7c" />
+          <ellipse cx="27" cy="21.5" rx="2" ry="1" fill="#1e293b" />
+          {/* tiny dorsal fin, way back */}
+          <path d="M112 22 C114 18.5 117 18 118.5 20.5 C116.5 20 114 20.5 112 22 Z" fill="#2c4a7c" />
+          {/* eye just above the waterline */}
+          <circle cx="130" cy="38" r="1.4" fill="#1e293b" />
+        </svg>
       </div>
     );
   }
@@ -861,6 +1031,7 @@ export default function BeachCleanupGame() {
   const [sandParticles, setSandParticles] = useState<SandParticle[]>([]);
   const [scoutActive, setScoutActive] = useState(false);
   const [cameoHeads, setCameoHeads] = useState<number[]>([]);
+  const [intro, setIntro] = useState(false);
   const [, setTick] = useState(0);
 
   // Live game state lives in refs; the rAF loop mutates them and forces a re-render.
@@ -881,6 +1052,8 @@ export default function BeachCleanupGame() {
   const tideRef = useRef({ active: false, start: 0, converted: false });
   const tideNextRef = useRef(0);
   const scoutQueueRef = useRef<number[]>([]);
+  const diveUntilRef = useRef(0);
+  const introRef = useRef(false);
   const invulnUntilRef = useRef(0);
   const nearRef = useRef<NearTarget>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -950,6 +1123,7 @@ export default function BeachCleanupGame() {
       const rescue = rescuesRef.current.find(r => r.id === target.id);
       if (!rescue || rescue.saved) return;
       rescue.saved = true;
+      rescue.savedAt = performance.now();
       setRescues([...rescuesRef.current]);
       setScore(prev => prev + RESCUE_POINTS);
       playClick();
@@ -1086,10 +1260,27 @@ export default function BeachCleanupGame() {
     }
 
     setScoutActive(false);
+    setIntro(true);
+    introRef.current = true;
+  }, [level, makeGull]);
+
+  const dismissIntro = useCallback(() => {
+    if (!introRef.current) return;
+    introRef.current = false;
+    setIntro(false);
+    // the world was paused while reading — restart the surprise clocks
+    const now = performance.now();
+    whaleNextRef.current = now + rand(20000, 40000);
+    tideNextRef.current = now + rand(12000, 22000);
+  }, []);
+
+  // ----- Scout cameo runs after the intro card is dismissed -----
+  useEffect(() => {
+    if (level < 1 || level > 5 || intro) return;
     const t1 = setTimeout(() => setScoutActive(true), SCOUT_DELAY_MS);
     const t2 = setTimeout(() => setScoutActive(false), SCOUT_DELAY_MS + SCOUT_RUN_MS);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [level, makeGull]);
+  }, [level, intro]);
 
   // ----- Confetti on completion -----
   useEffect(() => {
@@ -1109,6 +1300,11 @@ export default function BeachCleanupGame() {
     };
     const onDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
+      if (introRef.current) {
+        e.preventDefault();
+        dismissIntro();
+        return;
+      }
       if (k === ' ' || k === 'spacebar' || k === 'enter') {
         e.preventDefault();
         grab();
@@ -1131,7 +1327,7 @@ export default function BeachCleanupGame() {
       window.removeEventListener('keyup', onUp);
       keys.clear();
     };
-  }, [level, grab]);
+  }, [level, grab, dismissIntro]);
 
   // ----- Game loop -----
   useEffect(() => {
@@ -1157,6 +1353,12 @@ export default function BeachCleanupGame() {
     };
 
     const loop = (now: number) => {
+      // world stands still while the level instructions are up
+      if (introRef.current) {
+        last = now;
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const t = now / 1000;
@@ -1173,7 +1375,12 @@ export default function BeachCleanupGame() {
       const speedMul = p.swimming ? 0.55 : 1;
       p.x = Math.min(94, Math.max(3, p.x + dx * 32 * speedMul * dt));
       const newY = Math.min(86, Math.max(29, p.y + dy * 24 * speedMul * dt));
-      if (p.y >= SWIM_LINE && newY < SWIM_LINE) addRipple(p.x, SWIM_LINE); // splash!
+      if (p.y >= SWIM_LINE && newY < SWIM_LINE) {
+        // dive in!
+        diveUntilRef.current = now + 700;
+        addRipple(p.x, SWIM_LINE);
+        addRipple(Math.min(94, p.x + 3), SWIM_LINE - 1);
+      }
       p.y = newY;
       if (dx !== 0) p.facing = dx > 0 ? 1 : -1;
       p.moving = dx !== 0 || dy !== 0;
@@ -1376,9 +1583,9 @@ export default function BeachCleanupGame() {
           <div className="cloud" style={{ top: '10%', left: '-30%', width: 120, height: 40, animationDuration: '35s', animationDelay: '-10s' }} />
           <div className="cloud" style={{ top: '3%', left: '-50%', width: 60, height: 22, animationDuration: '30s', animationDelay: '-20s' }} />
 
-          {/* Whale sighting (behind everything in the water) */}
+          {/* Whale sighting: arcs out of the deep water near the horizon */}
           {whale && (
-            <div className="whale-rise absolute z-[6] pointer-events-none" style={{ left: `${whale.x}%`, top: '31%' }}>
+            <div className="whale-arc absolute z-[6] pointer-events-none" style={{ left: `${whale.x}%`, top: '26.5%' }}>
               <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-white/90 text-blue-900 text-[9px] sm:text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap shadow">
                 {WHALE_LABELS[whale.kind]}
               </div>
@@ -1386,7 +1593,9 @@ export default function BeachCleanupGame() {
             </div>
           )}
 
-          {/* Waves */}
+          {/* Waves — deep water swells and shoreline surf */}
+          <div className="wave wave-deep-1" />
+          <div className="wave wave-deep-2" />
           <div className="wave wave-1" />
           <div className="wave wave-2" />
           <div className="wave wave-3" />
@@ -1451,17 +1660,46 @@ export default function BeachCleanupGame() {
             );
           })}
 
-          {/* Rescue animals */}
-          {rescues.map(r => !r.saved && (
-            <div
-              key={r.id}
-              className="absolute z-20 pointer-events-none"
-              style={{ left: `${r.x}%`, top: `${r.y}%`, transform: 'translate(-50%, -50%)' }}
-            >
-              <div className="rescue-alert absolute -top-5 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[10px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow">!</div>
-              <div className="drop-shadow-lg"><RescueSprite kind={r.kind} /></div>
-            </div>
-          ))}
+          {/* Rescue animals: wait for help → thank you → fly/swim away */}
+          {rescues.map(r => {
+            const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
+            const sinceSaved = r.saved ? nowMs - (r.savedAt ?? 0) : 0;
+            if (r.saved && sinceSaved > THANK_MS + LEAVE_MS) return null;
+            const phase = !r.saved ? 'waiting' : sinceSaved < THANK_MS ? 'thanking' : 'leaving';
+            const exitDir = r.x > 50 ? 1 : -1;
+            return (
+              <div
+                key={r.id}
+                className="absolute z-20 pointer-events-none"
+                style={{ left: `${r.x}%`, top: `${r.y}%`, transform: 'translate(-50%, -50%)' }}
+              >
+                {phase === 'waiting' && (
+                  <div className="rescue-alert absolute -top-5 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[10px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow">!</div>
+                )}
+                {phase === 'thanking' && (
+                  <div className="rescue-thanks">{RESCUE_THANKS[r.kind]}</div>
+                )}
+                {/* the freed six-pack ring stays behind on the sand as the gull takes off */}
+                {phase === 'leaving' && r.kind === 'gull' && (
+                  <div className="freed-ring absolute bottom-0 left-1 w-10 h-5">
+                    <div className="absolute top-0 left-0 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
+                    <div className="absolute top-1 left-3 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
+                    <div className="absolute top-0 right-0 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
+                  </div>
+                )}
+                <div
+                  className={phase === 'leaving' ? (r.kind === 'gull' ? 'rescue-flyaway' : 'rescue-swimaway') : ''}
+                  style={phase === 'leaving' ? ({ '--fx': `${exitDir * 340}px` } as React.CSSProperties) : undefined}
+                >
+                  <div style={{ transform: `scaleX(${phase === 'leaving' ? exitDir : 1})` }}>
+                    <div className="drop-shadow-lg">
+                      {phase === 'leaving' && r.kind === 'gull' ? <SeagullSprite /> : <RescueSprite kind={r.kind} />}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
 
           {/* Grab ring + label on nearest target */}
           {near && nearPos && (
@@ -1484,7 +1722,9 @@ export default function BeachCleanupGame() {
           >
             <div style={{ transform: `scaleX(${p.facing})` }}>
               {p.swimming
-                ? <SwimSprite hasBucket={bucketHeld} bucketFill={carried.length} />
+                ? (typeof performance !== 'undefined' && performance.now() < diveUntilRef.current
+                    ? <DiveSprite />
+                    : <SwimSprite hasBucket={bucketHeld} bucketFill={carried.length} />)
                 : <WalkSprite moving={p.moving} hasBucket={bucketHeld} bucketFill={carried.length} />}
             </div>
           </div>
@@ -1569,6 +1809,27 @@ export default function BeachCleanupGame() {
             </>
           )}
 
+          {/* Level Instructions Overlay */}
+          {intro && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-[70] p-4">
+              <div className="bg-gradient-to-b from-sky-50 to-yellow-50 rounded-xl shadow-2xl p-5 sm:p-7 max-w-md text-center space-y-3">
+                <p className="font-beach text-2xl sm:text-3xl text-blue-600">Level {level}: {cfg.name}</p>
+                <ul className="text-left text-sm sm:text-base text-gray-700 space-y-2">
+                  {cfg.intro.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+                <button
+                  onClick={dismissIntro}
+                  className="font-beach bg-green-500 hover:bg-green-600 text-white text-xl sm:text-2xl px-8 py-2.5 rounded-full shadow-lg transition"
+                >
+                  GO!
+                </button>
+                <p className="text-[10px] text-gray-400">or press any key</p>
+              </div>
+            </div>
+          )}
+
           {/* Level Complete Overlay */}
           {complete && (
             <div className="absolute inset-0 flex flex-col justify-center items-center bg-black/60 rounded-xl z-[60] transition-opacity">
@@ -1644,6 +1905,10 @@ export default function BeachCleanupGame() {
               </li>
               <li>
                 <a href="https://www.rockawave.com/articles/happy-summer-from-girl-scout-troop-04434/" target="_blank" rel="noopener noreferrer" className="underline text-blue-600">The Wave: &ldquo;Happy Summer from Girl Scout Troop 04434&rdquo;</a>
+              </li>
+              <li>
+                <a href="https://www.rockawaytimes.com/whaleminas-journey/" target="_blank" rel="noopener noreferrer" className="underline text-blue-600">Rockaway Times: &ldquo;Whalemina&rsquo;s Journey&rdquo;</a>
+                {' '}— the history of Whale-a-mina, the mosaic whale in the game
               </li>
             </ul>
           </div>

@@ -100,6 +100,22 @@ body {
   height: 5px;
 }
 
+/* gentle swells out in the deep water where the whales surface */
+.wave-deep-1 {
+  top: 29.5%;
+  background: rgba(255, 255, 255, 0.16);
+  animation: wave-move-2 6s ease-in-out infinite;
+  height: 5px;
+}
+
+.wave-deep-2 {
+  top: 34.5%;
+  background: rgba(255, 255, 255, 0.13);
+  animation: wave-move-1 7s ease-in-out infinite;
+  animation-delay: -3s;
+  height: 6px;
+}
+
 @keyframes wave-move-1 {
   0%, 100% { transform: translateX(0) scaleY(1); }
   50% { transform: translateX(-3%) scaleY(1.4); }
@@ -256,7 +272,7 @@ body {
   0%, 100% { transform: rotate(25deg); }
   50% { transform: rotate(-25deg); }
 }
-.player-leg { transform-origin: top center; }
+.player-leg { transform-box: fill-box; transform-origin: 50% 10%; }
 .walking .player-leg-l { animation: leg-swing-l 0.4s ease-in-out infinite; }
 .walking .player-leg-r { animation: leg-swing-r 0.4s ease-in-out infinite; }
 
@@ -271,6 +287,12 @@ body {
   50% { transform: translateY(-3px) rotate(2deg); }
 }
 .swim-bob { animation: swim-bob 1s ease-in-out infinite; }
+
+@keyframes dive-plunge {
+  0% { transform: translateY(-16px) rotate(-10deg); }
+  100% { transform: translateY(4px) rotate(4deg); }
+}
+.dive-anim { animation: dive-plunge 0.7s ease-in forwards; }
 
 @keyframes player-hit-blink {
   0%, 100% { opacity: 1; }
@@ -308,8 +330,16 @@ body {
   0%, 100% { transform: rotate(20deg); }
   50% { transform: rotate(-35deg); }
 }
-.gull-wing { animation: gull-flap 0.35s ease-in-out infinite; }
-.gull-wing-r { animation: gull-flap-r 0.35s ease-in-out infinite; }
+.gull-wing {
+  transform-box: fill-box;
+  transform-origin: 95% 90%;
+  animation: gull-flap 0.35s ease-in-out infinite;
+}
+.gull-wing-r {
+  transform-box: fill-box;
+  transform-origin: 95% 90%;
+  animation: gull-flap-r 0.35s ease-in-out infinite;
+}
 
 /* ===== Girl Scout Cameo ===== */
 
@@ -371,21 +401,27 @@ body {
 
 /* ===== Whales ===== */
 
-@keyframes whale-rise {
-  0% { transform: translateY(35px); opacity: 0; }
-  15% { transform: translateY(0); opacity: 1; }
-  80% { transform: translateY(2px); opacity: 1; }
-  100% { transform: translateY(40px); opacity: 0; }
+/* surfacing arc: rise nose-first, crest, slip back under */
+@keyframes whale-arc {
+  0% { transform: translate(0, 38px) rotate(-7deg); opacity: 0; }
+  18% { transform: translate(14px, 8px) rotate(-5deg); opacity: 1; }
+  45% { transform: translate(34px, -7px) rotate(0deg); opacity: 1; }
+  72% { transform: translate(52px, 5px) rotate(6deg); opacity: 1; }
+  100% { transform: translate(72px, 40px) rotate(10deg); opacity: 0; }
 }
-.whale-rise { animation: whale-rise 6s ease-in-out forwards; }
+.whale-arc { animation: whale-arc 6s ease-in-out forwards; }
 
-@keyframes whale-spout-puff {
-  0%, 100% { transform: scaleY(0.4); opacity: 0.3; }
-  50% { transform: scaleY(1.15); opacity: 0.9; }
+/* one big spout burst at the crest of the arc */
+@keyframes whale-spout-burst {
+  0%, 30% { transform: scaleY(0.15); opacity: 0; }
+  38% { transform: scaleY(1.25); opacity: 0.95; }
+  52% { transform: scaleY(1); opacity: 0.7; }
+  64% { transform: scaleY(0.5); opacity: 0; }
+  100% { transform: scaleY(0.15); opacity: 0; }
 }
 .whale-spout {
   transform-origin: bottom center;
-  animation: whale-spout-puff 1.4s ease-in-out infinite;
+  animation: whale-spout-burst 6s ease-out forwards;
 }
 
 /* ===== Tide Surge ===== */
@@ -426,13 +462,70 @@ body {
   0%, 100% { transform: rotate(-15deg); }
   50% { transform: rotate(50deg); }
 }
-.gull-flutter { animation: gull-flutter 0.18s ease-in-out infinite; }
+.gull-flutter {
+  transform-box: fill-box;
+  transform-origin: 90% 95%;
+  animation: gull-flutter 0.18s ease-in-out infinite;
+}
 
 @keyframes rescue-alert-pulse {
   0%, 100% { transform: translateX(-50%) scale(1); }
   50% { transform: translateX(-50%) scale(1.35); }
 }
 .rescue-alert { animation: rescue-alert-pulse 0.9s ease-in-out infinite; }
+
+/* ===== Rescue Thanks & Departure ===== */
+
+.rescue-thanks {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  color: #1e293b;
+  border-radius: 10px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  animation: thanks-pop 0.3s ease-out;
+}
+
+.rescue-thanks::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: white;
+}
+
+@keyframes thanks-pop {
+  0% { transform: translateX(-50%) scale(0.4); opacity: 0; }
+  100% { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+@keyframes rescue-flyaway {
+  0% { transform: translate(0, 0); opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translate(var(--fx), -240px); opacity: 0; }
+}
+.rescue-flyaway { animation: rescue-flyaway 2.6s ease-in forwards; }
+
+@keyframes rescue-swimaway {
+  0% { transform: translateX(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(var(--fx)); opacity: 0; }
+}
+.rescue-swimaway { animation: rescue-swimaway 2.6s ease-in-out forwards; }
+
+@keyframes freed-ring-fade {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+.freed-ring { animation: freed-ring-fade 2.6s ease-out forwards; }
 
 /* ===== Touch D-pad ===== */
 
