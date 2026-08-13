@@ -19,3 +19,380 @@ body {
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.font-beach {
+  font-family: var(--font-beach), 'Comic Sans MS', cursive;
+  letter-spacing: 0.03em;
+}
+
+/* ===== Beach Scene ===== */
+
+.beach-scene {
+  background:
+    linear-gradient(180deg,
+      #87CEEB 0%,
+      #B0E0E6 18%,
+      #6CB4D9 25%,
+      #1E90FF 26%,
+      #1C86EE 34%,
+      #3CB0D9 42%,
+      #7EC8D9 45%,
+      #C8B880 47%,
+      #D4C89A 50%,
+      #E0CFA0 55%,
+      #E8D9A0 60%,
+      #F0DCA0 75%,
+      #F5E6B8 100%
+    );
+}
+
+/* ===== Clouds ===== */
+
+.cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  box-shadow:
+    20px 5px 0 5px rgba(255, 255, 255, 0.7),
+    -15px 3px 0 3px rgba(255, 255, 255, 0.6),
+    10px -5px 0 8px rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+  animation: cloud-drift 30s linear infinite;
+  z-index: 1;
+}
+
+@keyframes cloud-drift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(calc(100vw + 200px)); }
+}
+
+/* ===== Waves ===== */
+
+.wave {
+  position: absolute;
+  width: 200%;
+  left: -50%;
+  height: 8px;
+  border-radius: 40%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.wave-1 {
+  top: 43%;
+  background: rgba(255, 255, 255, 0.35);
+  animation: wave-move-1 4s ease-in-out infinite;
+}
+
+.wave-2 {
+  top: 45%;
+  background: rgba(255, 255, 255, 0.25);
+  animation: wave-move-2 3.5s ease-in-out infinite;
+  animation-delay: -1s;
+  height: 6px;
+}
+
+.wave-3 {
+  top: 46.5%;
+  background: rgba(255, 255, 255, 0.2);
+  animation: wave-move-3 5s ease-in-out infinite;
+  animation-delay: -2.5s;
+  height: 5px;
+}
+
+@keyframes wave-move-1 {
+  0%, 100% { transform: translateX(0) scaleY(1); }
+  50% { transform: translateX(-3%) scaleY(1.4); }
+}
+
+@keyframes wave-move-2 {
+  0%, 100% { transform: translateX(0) scaleY(1); }
+  50% { transform: translateX(2%) scaleY(1.3); }
+}
+
+@keyframes wave-move-3 {
+  0%, 100% { transform: translateX(0) scaleY(1); }
+  50% { transform: translateX(-1.5%) scaleY(1.5); }
+}
+
+/* ===== Water Ripple ===== */
+
+.ripple {
+  position: absolute;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  animation: ripple-expand 1s ease-out forwards;
+  pointer-events: none;
+  z-index: 6;
+}
+
+@keyframes ripple-expand {
+  0% {
+    width: 10px;
+    height: 10px;
+    opacity: 1;
+    border-width: 2px;
+  }
+  100% {
+    width: 80px;
+    height: 80px;
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+/* ===== Sand Particles ===== */
+
+.sand-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #C4A35A;
+  pointer-events: none;
+  z-index: 30;
+  animation: sand-scatter 0.6s ease-out forwards;
+}
+
+@keyframes sand-scatter {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+/* ===== Idle Animations ===== */
+
+@keyframes wobble {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.anim-wobble { animation: wobble 2s ease-in-out infinite; }
+
+@keyframes rock {
+  0%, 100% { transform: rotate(-5deg) translateX(-2px); }
+  50% { transform: rotate(5deg) translateX(2px); }
+}
+.anim-rock { animation: rock 1.8s ease-in-out infinite; }
+.anim-rock-slow { animation: rock 3s ease-in-out infinite; }
+
+@keyframes flutter {
+  0%, 100% { transform: skewX(-2deg) translateY(0); }
+  25% { transform: skewX(2deg) translateY(-3px); }
+  50% { transform: skewX(-1deg) translateY(-1px); }
+  75% { transform: skewX(3deg) translateY(-4px); }
+}
+.anim-flutter { animation: flutter 2.5s ease-in-out infinite; }
+
+@keyframes drift {
+  0%, 100% { transform: translateX(0) translateY(0); }
+  33% { transform: translateX(5px) translateY(-2px); }
+  66% { transform: translateX(-3px) translateY(1px); }
+}
+.anim-drift { animation: drift 3s ease-in-out infinite; }
+
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.anim-spin-slow { animation: spin-slow 8s linear infinite; }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+.anim-bob { animation: bob 2s ease-in-out infinite; }
+
+@keyframes smolder {
+  0%, 100% { opacity: 0.85; filter: brightness(1); }
+  50% { opacity: 1; filter: brightness(1.15); }
+}
+.anim-smolder { animation: smolder 2s ease-in-out infinite; }
+
+/* ===== Collection Animations ===== */
+
+@keyframes collect-shrink {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(0) rotate(180deg); opacity: 0; }
+}
+.collect-shrink { animation: collect-shrink 0.4s ease-in forwards; }
+
+@keyframes collect-crumple {
+  0% { transform: scale(1) scaleY(1); opacity: 1; }
+  50% { transform: scale(0.8) scaleY(0.3); opacity: 0.7; }
+  100% { transform: scale(0) scaleY(0.1); opacity: 0; }
+}
+.collect-crumple { animation: collect-crumple 0.5s ease-in forwards; }
+
+@keyframes collect-splash {
+  0% { transform: scale(1) translateY(0); opacity: 1; }
+  30% { transform: scale(1.2) translateY(-10px); opacity: 0.8; }
+  100% { transform: scale(0) translateY(-30px); opacity: 0; }
+}
+.collect-splash { animation: collect-splash 0.5s ease-out forwards; }
+
+/* ===== Fact Toast ===== */
+
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translate(-50%, 10px); }
+  100% { opacity: 1; transform: translate(-50%, 0); }
+}
+.animate-fade-in-up { animation: fade-in-up 0.3s ease-out; }
+
+/* ===== Player ===== */
+
+@keyframes leg-swing-l {
+  0%, 100% { transform: rotate(-25deg); }
+  50% { transform: rotate(25deg); }
+}
+@keyframes leg-swing-r {
+  0%, 100% { transform: rotate(25deg); }
+  50% { transform: rotate(-25deg); }
+}
+.player-leg { transform-origin: top center; }
+.walking .player-leg-l { animation: leg-swing-l 0.4s ease-in-out infinite; }
+.walking .player-leg-r { animation: leg-swing-r 0.4s ease-in-out infinite; }
+
+@keyframes walk-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.walking { animation: walk-bob 0.4s ease-in-out infinite; }
+
+@keyframes swim-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-3px) rotate(2deg); }
+}
+.swim-bob { animation: swim-bob 1s ease-in-out infinite; }
+
+@keyframes player-hit-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.player-hit { animation: player-hit-blink 0.3s linear infinite; }
+
+/* ===== Grab Ring ===== */
+
+.grab-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  border: 3px dashed rgba(255, 220, 0, 0.9);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: grab-ring-pulse 0.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes grab-ring-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
+  50% { transform: translate(-50%, -50%) scale(1.15); opacity: 0.5; }
+}
+
+/* ===== Seagull ===== */
+
+@keyframes gull-flap {
+  0%, 100% { transform: rotate(-20deg); }
+  50% { transform: rotate(35deg); }
+}
+@keyframes gull-flap-r {
+  0%, 100% { transform: rotate(20deg); }
+  50% { transform: rotate(-35deg); }
+}
+.gull-wing { animation: gull-flap 0.35s ease-in-out infinite; }
+.gull-wing-r { animation: gull-flap-r 0.35s ease-in-out infinite; }
+
+/* ===== Girl Scout Cameo ===== */
+
+.scout-runner {
+  left: -30%;
+  animation: scout-run 12s linear forwards;
+}
+
+@keyframes scout-run {
+  0% { left: -30%; }
+  100% { left: 105%; }
+}
+
+@keyframes scout-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.scout-bounce { animation: scout-bounce 0.35s ease-in-out infinite; }
+
+@keyframes scout-leg-l {
+  0%, 100% { transform: rotate(-30deg); }
+  50% { transform: rotate(30deg); }
+}
+@keyframes scout-leg-r {
+  0%, 100% { transform: rotate(30deg); }
+  50% { transform: rotate(-30deg); }
+}
+.scout-leg { transform-origin: top center; }
+.scout-leg-l { animation: scout-leg-l 0.35s ease-in-out infinite; }
+.scout-leg-r { animation: scout-leg-r 0.35s ease-in-out infinite; }
+
+.speech-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  color: #1e293b;
+  border-radius: 12px;
+  padding: 8px 12px;
+  width: max-content;
+  max-width: 230px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top-color: white;
+}
+
+/* ===== Touch D-pad ===== */
+
+.dpad-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(4px);
+  color: white;
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.dpad-btn:active {
+  background: rgba(255, 255, 255, 0.6);
+  color: #1e293b;
+}
+
+@media (min-width: 640px) {
+  .dpad-btn { width: 52px; height: 52px; }
+}
