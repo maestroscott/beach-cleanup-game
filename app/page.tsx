@@ -39,6 +39,24 @@ interface Seagull {
   phase: number;
 }
 
+type RescueKind = 'gull' | 'seal' | 'turtle';
+
+interface Rescue {
+  id: number;
+  kind: RescueKind;
+  x: number;
+  y: number;
+  saved: boolean;
+}
+
+type WhaleKind = 'humpback' | 'blue' | 'whalemina';
+
+interface WhaleSighting {
+  kind: WhaleKind;
+  x: number;
+  until: number;
+}
+
 interface RippleEffect {
   id: number;
   x: number;
@@ -58,8 +76,16 @@ interface LevelConfig {
   waterFrac: number;
   drift: number;
   seagulls: number;
+  rescues: RescueKind[];
   name: string;
 }
+
+type NearTarget =
+  | { type: 'trash'; id: number }
+  | { type: 'bucket' }
+  | { type: 'can' }
+  | { type: 'rescue'; id: number }
+  | null;
 
 // ===== Constants =====
 
@@ -73,16 +99,30 @@ const ZONES = {
 const SWIM_LINE = 47;      // above this y%, the player is swimming
 const PICK_RADIUS = 8;     // how close you must be to grab (in scene height units)
 const STEAL_RADIUS = 6;
+const BUCKET_CAPACITY = 5; // Take 5!
+const RESCUE_POINTS = 25;
 const SCOUT_DELAY_MS = 4000;
 const SCOUT_RUN_MS = 12000;
 
 const LEVELS: LevelConfig[] = [
-  { trash: 6,  waterFrac: 0.15, drift: 0,   seagulls: 0, name: 'Sandy Start' },
-  { trash: 8,  waterFrac: 0.30, drift: 0.6, seagulls: 0, name: 'Wading In' },
-  { trash: 10, waterFrac: 0.40, drift: 1.2, seagulls: 1, name: 'Gull Trouble' },
-  { trash: 12, waterFrac: 0.50, drift: 1.8, seagulls: 2, name: 'Rough Waters' },
-  { trash: 14, waterFrac: 0.60, drift: 2.6, seagulls: 3, name: 'Storm Surge' },
+  { trash: 6,  waterFrac: 0.15, drift: 0,   seagulls: 0, rescues: [],                        name: 'Sandy Start' },
+  { trash: 8,  waterFrac: 0.30, drift: 0.6, seagulls: 0, rescues: ['turtle'],                name: 'Wading In' },
+  { trash: 10, waterFrac: 0.40, drift: 1.2, seagulls: 1, rescues: ['gull', 'seal'],          name: 'Gull Trouble' },
+  { trash: 12, waterFrac: 0.50, drift: 1.8, seagulls: 2, rescues: ['gull', 'turtle'],        name: 'Rough Waters' },
+  { trash: 14, waterFrac: 0.60, drift: 2.6, seagulls: 3, rescues: ['gull', 'seal', 'turtle'], name: 'Storm Surge' },
 ];
+
+const RESCUE_TOASTS: Record<RescueKind, string> = {
+  gull:   '+25 — You freed the seagull from the six-pack ring! Cut rings before you recycle them.',
+  seal:   '+25 — You saved the seal! Seals rest on Rockaway beaches — keep their beach trash-free.',
+  turtle: '+25 — You saved the sea turtle! Floating plastic bags look like jellyfish to turtles.',
+};
+
+const WHALE_LABELS: Record<WhaleKind, string> = {
+  humpback:  '🐋 A humpback whale!',
+  blue:      '🐳 A blue whale!',
+  whalemina: '🎉 It’s Whale-a-mina, Rockaway’s own mosaic whale!',
+};
 
 // One scout cameo per level, with a randomized Troop 4434 scout each time.
 const LEVEL_FACTS = [
@@ -389,7 +429,23 @@ function TrashRenderer({ typeKey }: { typeKey: string }) {
 
 // ===== Player Sprites =====
 
-function WalkSprite({ moving }: { moving: boolean }) {
+function BucketSprite({ fill }: { fill: number }) {
+  return (
+    <div className="relative w-4 h-4">
+      <div className="absolute inset-x-0 bottom-0 h-3.5 bg-gradient-to-b from-red-400 to-red-600 border border-red-700/60" style={{ clipPath: 'polygon(0 0, 100% 0, 85% 100%, 15% 100%)' }} />
+      <div className="absolute -top-0.5 inset-x-0 h-1 border-2 border-red-700/70 rounded-full bg-transparent" />
+      {fill > 0 && (
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 flex gap-px">
+          {Array.from({ length: Math.min(fill, 3) }).map((_, i) => (
+            <div key={i} className={`w-1 h-1.5 rounded-sm ${['bg-sky-300', 'bg-green-600', 'bg-yellow-400'][i]}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WalkSprite({ moving, hasBucket, bucketFill }: { moving: boolean; hasBucket: boolean; bucketFill: number }) {
   return (
     <div className={`relative w-9 h-16 ${moving ? 'walking' : ''}`}>
       {/* hair */}
@@ -402,11 +458,15 @@ function WalkSprite({ moving }: { moving: boolean }) {
         <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-2 h-0.5 bg-orange-400 rounded-full" />
       </div>
       {/* body: green Take-5 tee */}
-      <div className="absolute top-5.5 left-1/2 -translate-x-1/2 w-7 h-6 bg-green-500 rounded-lg" style={{ top: '22px' }}>
+      <div className="absolute left-1/2 -translate-x-1/2 w-7 h-6 bg-green-500 rounded-lg" style={{ top: '22px' }}>
         <div className="absolute inset-x-0 top-1 text-center text-[6px] font-black text-white leading-none">5</div>
       </div>
-      {/* trash bag in hand */}
-      <div className="absolute w-3.5 h-4 bg-gray-500/80 rounded-b-lg rounded-t-sm border border-gray-600" style={{ top: '30px', right: '-6px' }} />
+      {/* bucket in hand once collected */}
+      {hasBucket && (
+        <div className="absolute" style={{ top: '30px', right: '-8px' }}>
+          <BucketSprite fill={bucketFill} />
+        </div>
+      )}
       {/* shorts */}
       <div className="absolute left-1/2 -translate-x-1/2 w-6 h-3 bg-blue-600 rounded-sm" style={{ top: '44px' }} />
       {/* legs */}
@@ -416,7 +476,7 @@ function WalkSprite({ moving }: { moving: boolean }) {
   );
 }
 
-function SwimSprite() {
+function SwimSprite({ hasBucket, bucketFill }: { hasBucket: boolean; bucketFill: number }) {
   return (
     <div className="relative w-12 h-10 swim-bob">
       {/* reaching arm */}
@@ -429,6 +489,12 @@ function SwimSprite() {
       </div>
       {/* shoulders in the water */}
       <div className="absolute top-5 left-1/2 -translate-x-1/2 w-8 h-3 bg-green-500 rounded-full" />
+      {/* bucket bobbing alongside */}
+      {hasBucket && (
+        <div className="absolute -right-2 top-2">
+          <BucketSprite fill={bucketFill} />
+        </div>
+      )}
       {/* splash line */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-2.5 bg-white/60 rounded-full blur-[1px]" />
       <div className="absolute bottom-1 -left-1 w-3 h-1.5 bg-white/70 rounded-full" />
@@ -524,6 +590,156 @@ function SeagullSprite() {
   );
 }
 
+// ===== Rescue Animals =====
+
+function RescueSprite({ kind }: { kind: RescueKind }) {
+  if (kind === 'gull') {
+    // seagull tangled in a six-pack ring on the sand
+    return (
+      <div className="relative w-12 h-9">
+        <div className="gull-flutter absolute top-0 left-1 w-4 h-3 bg-gray-100 rounded-t-full border border-gray-300/50" style={{ transformOrigin: 'bottom right' }} />
+        <div className="absolute top-2.5 left-2.5 w-7 h-4 bg-white rounded-full border border-gray-300/60" />
+        <div className="absolute top-1.5 right-1 w-3 h-3 bg-white rounded-full" />
+        <div className="absolute top-2.5 -right-1 w-2.5 h-1 bg-orange-400 rounded-r-full" />
+        <div className="absolute w-0.5 h-0.5 bg-gray-800 rounded-full" style={{ top: '9px', right: '5px' }} />
+        {/* the tangled six-pack ring */}
+        <div className="absolute bottom-0 left-1 w-10 h-5 opacity-90">
+          <div className="absolute top-0 left-0 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
+          <div className="absolute top-1 left-3 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
+          <div className="absolute top-0 right-0 w-3.5 h-3.5 border-2 border-gray-400 rounded-full" />
+        </div>
+      </div>
+    );
+  }
+  if (kind === 'seal') {
+    return (
+      <div className="relative w-14 h-8 rescue-bob">
+        {/* body */}
+        <div className="absolute bottom-1 left-0 w-12 h-5 bg-gray-400 rounded-full" />
+        <div className="absolute bottom-1.5 left-1 w-9 h-3 bg-gray-300 rounded-full" />
+        {/* head */}
+        <div className="absolute top-0 right-0 w-5 h-5 bg-gray-400 rounded-full">
+          <div className="absolute top-1.5 left-1 w-1 h-1 bg-gray-900 rounded-full" />
+          <div className="absolute top-3 left-2.5 w-1.5 h-1 bg-gray-600 rounded-full" />
+        </div>
+        {/* tail flipper */}
+        <div className="absolute bottom-0.5 -left-1.5 w-3 h-3 bg-gray-400 rounded-l-full" style={{ transform: 'rotate(20deg)' }} />
+        {/* splash */}
+        <div className="absolute -bottom-0.5 left-1 w-12 h-1.5 bg-white/50 rounded-full blur-[1px]" />
+      </div>
+    );
+  }
+  // turtle
+  return (
+    <div className="relative w-12 h-8 rescue-bob">
+      {/* shell */}
+      <div className="absolute bottom-1 left-1 w-9 h-5 bg-green-700 rounded-[50%] border border-green-900/40">
+        <div className="absolute top-1 left-2 w-2 h-1.5 bg-green-600 rounded-sm" />
+        <div className="absolute top-1 left-4.5 w-2 h-1.5 bg-green-600 rounded-sm" style={{ left: '18px' }} />
+        <div className="absolute bottom-1 left-3 w-2 h-1.5 bg-green-600 rounded-sm" />
+      </div>
+      {/* head */}
+      <div className="absolute top-0.5 right-0 w-3.5 h-3.5 bg-green-500 rounded-full">
+        <div className="absolute top-1 left-0.5 w-0.5 h-0.5 bg-gray-900 rounded-full" />
+      </div>
+      {/* flippers */}
+      <div className="absolute bottom-0 left-0 w-3 h-1.5 bg-green-500 rounded-full" style={{ transform: 'rotate(-25deg)' }} />
+      <div className="absolute bottom-0 right-2 w-3 h-1.5 bg-green-500 rounded-full" style={{ transform: 'rotate(25deg)' }} />
+      {/* splash */}
+      <div className="absolute -bottom-0.5 left-1 w-10 h-1.5 bg-white/50 rounded-full blur-[1px]" />
+    </div>
+  );
+}
+
+// ===== Whales =====
+
+function WhaleSprite({ kind }: { kind: WhaleKind }) {
+  if (kind === 'humpback') {
+    return (
+      <div className="relative w-24 h-12">
+        <div className="whale-spout absolute -top-3 left-4 w-0.5 h-4 bg-white/70 rounded-full" />
+        <div className="whale-spout absolute -top-2 left-5 w-0.5 h-3 bg-white/60 rounded-full" style={{ transform: 'rotate(20deg)' }} />
+        {/* arched back */}
+        <div className="absolute bottom-0 left-0 w-20 h-9 bg-slate-600 rounded-t-[70%]" />
+        <div className="absolute bottom-0 left-1 w-18 h-4 bg-slate-500/60 rounded-t-full" style={{ width: '72px' }} />
+        {/* dorsal fin */}
+        <div className="absolute top-0 left-10 w-3 h-3 bg-slate-700" style={{ clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
+        {/* fluke */}
+        <div className="absolute bottom-0 right-0 w-6 h-5 bg-slate-600" style={{ clipPath: 'polygon(50% 100%, 0 0, 45% 35%, 55% 35%, 100% 0)' }} />
+      </div>
+    );
+  }
+  if (kind === 'blue') {
+    return (
+      <div className="relative w-32 h-10">
+        <div className="whale-spout absolute -top-5 left-4 w-1 h-6 bg-white/70 rounded-full" />
+        <div className="whale-spout absolute -top-4 left-6 w-0.5 h-5 bg-white/60 rounded-full" style={{ transform: 'rotate(15deg)' }} />
+        {/* long back */}
+        <div className="absolute bottom-0 left-0 w-28 h-6 bg-sky-800 rounded-t-[100%_100%]" style={{ borderRadius: '100% 100% 0 0 / 220% 220% 0 0' }} />
+        <div className="absolute bottom-0 left-2 w-24 h-3 bg-sky-700/70 rounded-t-full" />
+        {/* tiny dorsal fin far back */}
+        <div className="absolute top-1 right-6 w-2 h-2 bg-sky-900" style={{ clipPath: 'polygon(0 100%, 60% 0, 100% 100%)' }} />
+      </div>
+    );
+  }
+  // Whale-a-mina: Rockaway's psychedelic mosaic whale (sun for an eye!)
+  return (
+    <div className="relative w-28 h-14">
+      {/* body with mosaic patches */}
+      <div className="absolute bottom-0 left-0 w-22 h-11 rounded-t-[60%] overflow-hidden" style={{ width: '88px', background: '#3b82f6' }}>
+        <div className="absolute top-1 left-2 w-4 h-3 bg-pink-400/80 rounded-sm" style={{ transform: 'rotate(8deg)' }} />
+        <div className="absolute top-4 left-7 w-5 h-4 bg-teal-300/80 rounded-sm" style={{ transform: 'rotate(-10deg)' }} />
+        <div className="absolute top-1 left-12 w-4 h-3 bg-yellow-300/80 rounded-sm" style={{ transform: 'rotate(15deg)' }} />
+        <div className="absolute bottom-1 left-3 w-4 h-3 bg-purple-400/80 rounded-sm" style={{ transform: 'rotate(-6deg)' }} />
+        <div className="absolute bottom-2 left-10 w-4 h-3 bg-orange-400/80 rounded-sm" style={{ transform: 'rotate(12deg)' }} />
+        <div className="absolute top-5 left-1 w-3 h-3 bg-lime-300/80 rounded-sm" style={{ transform: 'rotate(20deg)' }} />
+        {/* sun eye */}
+        <div className="absolute top-3 right-3 w-4 h-4 bg-yellow-400 rounded-full border-2 border-orange-500">
+          <div className="absolute inset-1 bg-yellow-200 rounded-full" />
+        </div>
+        {/* big smile */}
+        <div className="absolute bottom-1 right-1 w-8 h-3 border-b-4 border-white/90 rounded-b-full" />
+      </div>
+      {/* happy tail up */}
+      <div className="absolute bottom-1 right-0 w-7 h-8 bg-blue-500" style={{ clipPath: 'polygon(0 100%, 20% 20%, 0 0, 50% 25%, 100% 0, 80% 20%, 100% 100%)' }}>
+        <div className="absolute bottom-1 left-1 w-2 h-2 bg-pink-400/80 rounded-sm" />
+        <div className="absolute bottom-3 left-3 w-2 h-2 bg-teal-300/80 rounded-sm" />
+      </div>
+      {/* sparkle spout */}
+      <div className="whale-spout absolute -top-2 left-6 text-[10px]">✨</div>
+    </div>
+  );
+}
+
+// ===== Bucket & Receptacle (scene objects) =====
+
+function BeachBucket() {
+  return (
+    <div className="relative w-8 h-8 anim-wobble">
+      <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-red-400 to-red-600 border border-red-700/60" style={{ clipPath: 'polygon(0 0, 100% 0, 82% 100%, 18% 100%)' }} />
+      <div className="absolute top-0 inset-x-0 h-2 border-2 border-red-700/70 rounded-full bg-transparent" />
+      <div className="absolute top-2 left-1.5 w-1.5 h-4 bg-white/30 rounded-full" style={{ transform: 'rotate(8deg)' }} />
+    </div>
+  );
+}
+
+function TrashCan() {
+  return (
+    <div className="relative w-10 h-12">
+      {/* lid */}
+      <div className="absolute top-0 inset-x-0 h-2.5 bg-green-800 rounded-t-lg border border-green-900/50" />
+      <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-1.5 bg-green-900 rounded-t-sm" />
+      {/* body */}
+      <div className="absolute top-2 inset-x-0.5 bottom-0 bg-gradient-to-b from-green-600 to-green-700 rounded-b-md border border-green-800/50">
+        <div className="absolute inset-x-1 top-1.5 text-center text-[6px] font-black text-white/90 leading-none">TAKE</div>
+        <div className="absolute inset-x-1 top-3.5 text-center text-[10px] font-black text-yellow-300 leading-none">5</div>
+        {/* recycle-ish arrows */}
+        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-4 h-4 border-2 border-white/60 rounded-full border-t-transparent" style={{ transform: 'rotate(45deg)' }} />
+      </div>
+    </div>
+  );
+}
+
 // ===== Helpers =====
 
 function rand(min: number, max: number) {
@@ -585,10 +801,14 @@ function sceneDist(ax: number, ay: number, bx: number, by: number) {
 export default function BeachCleanupGame() {
   const [level, setLevel] = useState(0); // 0 splash, 1-5 game, 6 final
   const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
-  const [foundItems, setFoundItems] = useState<number[]>([]);
+  const [carried, setCarried] = useState<number[]>([]);   // in the bucket
+  const [dumped, setDumped] = useState<number[]>([]);     // safely in the can
+  const [bucketHeld, setBucketHeld] = useState(false);
   const [score, setScore] = useState(0);
   const [showFact, setShowFact] = useState<string | null>(null);
   const [collecting, setCollecting] = useState<Record<number, string>>({});
+  const [rescues, setRescues] = useState<Rescue[]>([]);
+  const [whale, setWhale] = useState<WhaleSighting | null>(null);
   const [ripples, setRipples] = useState<RippleEffect[]>([]);
   const [sandParticles, setSandParticles] = useState<SandParticle[]>([]);
   const [scoutActive, setScoutActive] = useState(false);
@@ -600,16 +820,23 @@ export default function BeachCleanupGame() {
   const keysRef = useRef<Set<string>>(new Set());
   const trashRef = useRef<TrashItem[]>([]);
   const posRef = useRef<Record<number, { x: number; y: number }>>({});
-  const foundRef = useRef<number[]>([]);
+  const carriedRef = useRef<number[]>([]);
+  const dumpedRef = useRef<number[]>([]);
+  const bucketHeldRef = useRef(false);
+  const bucketPosRef = useRef({ x: 30, y: 70 });
+  const canPosRef = useRef({ x: 80, y: 60 });
   const collectingRef = useRef<Record<number, string>>({});
   const gullsRef = useRef<Seagull[]>([]);
+  const rescuesRef = useRef<Rescue[]>([]);
+  const whaleRef = useRef<WhaleSighting | null>(null);
+  const whaleNextRef = useRef(0);
   const scoutQueueRef = useRef<number[]>([]);
   const invulnUntilRef = useRef(0);
-  const nearRef = useRef<number | null>(null);
+  const nearRef = useRef<NearTarget>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cfg = level >= 1 && level <= 5 ? LEVELS[level - 1] : null;
-  const complete = cfg !== null && trashItems.length > 0 && foundItems.length === trashItems.length;
+  const complete = cfg !== null && trashItems.length > 0 && dumped.length === trashItems.length;
 
   const showToast = useCallback((msg: string, ms = 3000) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -642,25 +869,70 @@ export default function BeachCleanupGame() {
     setTimeout(() => setRipples(prev => prev.filter(r => r.id !== ripple.id)), 1000);
   }, []);
 
-  const collect = useCallback((id: number | null) => {
-    if (id === null) return;
-    if (foundRef.current.includes(id) || collectingRef.current[id]) return;
+  const playClick = () => new Audio('/click.mp3').play().catch(() => {});
+
+  // GRAB does the right thing for whatever is closest: bucket, trash, can, or rescue.
+  const grab = useCallback(() => {
+    const target = nearRef.current;
+    if (!target) return;
+
+    if (target.type === 'bucket') {
+      bucketHeldRef.current = true;
+      setBucketHeld(true);
+      playClick();
+      showToast('You got the bucket! It holds 5 pieces of trash — Take 5!');
+      return;
+    }
+
+    if (target.type === 'can') {
+      const n = carriedRef.current.length;
+      if (n === 0) return;
+      dumpedRef.current = [...dumpedRef.current, ...carriedRef.current];
+      carriedRef.current = [];
+      setDumped(dumpedRef.current);
+      setCarried([]);
+      playClick();
+      showToast(`Dumped ${n} piece${n > 1 ? 's' : ''} of trash — nice work! 🗑️`);
+      return;
+    }
+
+    if (target.type === 'rescue') {
+      const rescue = rescuesRef.current.find(r => r.id === target.id);
+      if (!rescue || rescue.saved) return;
+      rescue.saved = true;
+      setRescues([...rescuesRef.current]);
+      setScore(prev => prev + RESCUE_POINTS);
+      playClick();
+      showToast(RESCUE_TOASTS[rescue.kind], 3600);
+      if (rescue.kind === 'gull') spawnSandParticles(rescue.x, rescue.y);
+      else addRipple(rescue.x, rescue.y);
+      return;
+    }
+
+    // trash
+    const id = target.id;
+    if (!bucketHeldRef.current || carriedRef.current.length >= BUCKET_CAPACITY) return;
+    if (carriedRef.current.includes(id) || dumpedRef.current.includes(id) || collectingRef.current[id]) return;
     const item = trashRef.current.find(t => t.id === id);
     if (!item) return;
     const trashType = getTrashType(item.typeKey);
 
-    new Audio('/click.mp3').play().catch(() => {});
-
+    playClick();
     collectingRef.current = { ...collectingRef.current, [id]: trashType.collectAnimation };
     setCollecting(collectingRef.current);
 
     setTimeout(() => {
-      foundRef.current = [...foundRef.current, id];
-      setFoundItems(foundRef.current);
+      carriedRef.current = [...carriedRef.current, id];
+      setCarried(carriedRef.current);
       setScore(prev => prev + trashType.points);
+      if (carriedRef.current.length >= BUCKET_CAPACITY) {
+        showToast('Bucket full! Dump it in the Take-5 trash can! 🪣');
+      }
     }, 400);
 
-    showToast(`+${trashType.points} — ${trashType.fact}`);
+    if (carriedRef.current.length + 1 < BUCKET_CAPACITY) {
+      showToast(`+${trashType.points} — ${trashType.fact}`);
+    }
 
     const pos = posRef.current[id];
     if (item.zone === 'water') addRipple(pos.x, pos.y);
@@ -683,7 +955,23 @@ export default function BeachCleanupGame() {
   // Dev-only helper for jumping levels while testing (not present in production builds)
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
-      (window as unknown as Record<string, unknown>).__take5 = { setLevel };
+      (window as unknown as Record<string, unknown>).__take5 = {
+        setLevel,
+        state: () => ({
+          player: { ...playerRef.current },
+          bucket: { ...bucketPosRef.current, held: bucketHeldRef.current },
+          can: { ...canPosRef.current },
+          carried: [...carriedRef.current],
+          dumped: [...dumpedRef.current],
+          trash: trashRef.current
+            .filter(t => !carriedRef.current.includes(t.id) && !dumpedRef.current.includes(t.id))
+            .map(t => ({ id: t.id, ...posRef.current[t.id] })),
+          rescues: rescuesRef.current.filter(r => !r.saved).map(r => ({ id: r.id, kind: r.kind, x: r.x, y: r.y })),
+          gulls: gullsRef.current.map(g => ({ x: g.x, y: g.y })),
+          whale: whaleRef.current,
+          near: nearRef.current,
+        }),
+      };
     }
   }, []);
 
@@ -696,12 +984,33 @@ export default function BeachCleanupGame() {
     posRef.current = {};
     items.forEach(i => { posRef.current[i.id] = { x: i.x, y: i.y }; });
     setTrashItems(items);
-    foundRef.current = [];
-    setFoundItems([]);
+    carriedRef.current = [];
+    setCarried([]);
+    dumpedRef.current = [];
+    setDumped([]);
     collectingRef.current = {};
     setCollecting({});
     playerRef.current = { x: 50, y: 74, facing: 1, moving: false, swimming: false };
+
+    // bucket spawns on one side of the beach, the Take-5 can on the other
+    bucketHeldRef.current = false;
+    setBucketHeld(false);
+    const bucketLeft = Math.random() < 0.5;
+    bucketPosRef.current = { x: bucketLeft ? rand(10, 35) : rand(62, 88), y: rand(62, 84) };
+    canPosRef.current = { x: bucketLeft ? rand(62, 88) : rand(10, 35), y: rand(58, 70) };
+
     gullsRef.current = Array.from({ length: levelCfg.seagulls }, () => makeGull(level));
+
+    rescuesRef.current = levelCfg.rescues.map((kind, i) => {
+      const pos = kind === 'gull' ? randomPos('sand') : randomPos('water');
+      return { id: i, kind, x: pos.x, y: pos.y, saved: false };
+    });
+    setRescues([...rescuesRef.current]);
+
+    whaleRef.current = null;
+    setWhale(null);
+    whaleNextRef.current = performance.now() + rand(6000, 14000);
+
     invulnUntilRef.current = 0;
     nearRef.current = null;
 
@@ -743,7 +1052,7 @@ export default function BeachCleanupGame() {
       const k = e.key.toLowerCase();
       if (k === ' ' || k === 'spacebar' || k === 'enter') {
         e.preventDefault();
-        collect(nearRef.current);
+        grab();
         return;
       }
       if (keyMap[k]) {
@@ -763,7 +1072,7 @@ export default function BeachCleanupGame() {
       window.removeEventListener('keyup', onUp);
       keys.clear();
     };
-  }, [level, collect]);
+  }, [level, grab]);
 
   // ----- Game loop -----
   useEffect(() => {
@@ -772,11 +1081,11 @@ export default function BeachCleanupGame() {
     let last = performance.now();
 
     const steal = (now: number) => {
-      const found = foundRef.current;
-      const stealId = found[Math.floor(Math.random() * found.length)];
+      const held = carriedRef.current;
+      const stealId = held[Math.floor(Math.random() * held.length)];
       invulnUntilRef.current = now + 3000;
-      foundRef.current = found.filter(i => i !== stealId);
-      setFoundItems(foundRef.current);
+      carriedRef.current = held.filter(i => i !== stealId);
+      setCarried(carriedRef.current);
       const item = trashRef.current.find(t => t.id === stealId)!;
       const trashType = getTrashType(item.typeKey);
       const pos = randomPos(item.zone);
@@ -785,7 +1094,7 @@ export default function BeachCleanupGame() {
       delete collectingRef.current[stealId];
       setCollecting({ ...collectingRef.current });
       setScore(prev => Math.max(0, prev - trashType.points));
-      showToast(`A seagull snatched the ${trashType.label} from your bag! Grab it again!`);
+      showToast(`A seagull snatched the ${trashType.label} from your bucket! Grab it again!`);
     };
 
     const loop = (now: number) => {
@@ -813,7 +1122,8 @@ export default function BeachCleanupGame() {
 
       // --- drifting trash ---
       for (const item of trashRef.current) {
-        if (!item.floating || foundRef.current.includes(item.id)) continue;
+        if (!item.floating) continue;
+        if (carriedRef.current.includes(item.id) || dumpedRef.current.includes(item.id)) continue;
         const pos = posRef.current[item.id];
         if (item.driftSpeed !== 0) {
           pos.x += item.driftSpeed * dt;
@@ -831,21 +1141,49 @@ export default function BeachCleanupGame() {
           Object.assign(g, makeGull(level));
         } else if (
           now > invulnUntilRef.current &&
-          foundRef.current.length > 0 &&
+          carriedRef.current.length > 0 &&
           sceneDist(g.x, g.y, p.x, p.y - 4) < STEAL_RADIUS
         ) {
           steal(now);
         }
       }
 
-      // --- nearest grabbable trash ---
-      let best: number | null = null;
+      // --- whale sightings ---
+      if (whaleRef.current && now > whaleRef.current.until) {
+        whaleRef.current = null;
+        setWhale(null);
+        whaleNextRef.current = now + rand(9000, 18000);
+      } else if (!whaleRef.current && now > whaleNextRef.current) {
+        const roll = Math.random();
+        const kind: WhaleKind = roll < 0.2 ? 'whalemina' : roll < 0.6 ? 'humpback' : 'blue';
+        whaleRef.current = { kind, x: rand(12, 78), until: now + 6000 };
+        setWhale(whaleRef.current);
+      }
+
+      // --- nearest grabbable target ---
+      let best: NearTarget = null;
       let bestD = PICK_RADIUS;
-      for (const item of trashRef.current) {
-        if (foundRef.current.includes(item.id) || collectingRef.current[item.id]) continue;
-        const pos = posRef.current[item.id];
-        const d = sceneDist(pos.x, pos.y, p.x, p.y - 2);
-        if (d < bestD) { bestD = d; best = item.id; }
+      const consider = (d: number, target: NearTarget) => {
+        if (d < bestD) { bestD = d; best = target; }
+      };
+      for (const r of rescuesRef.current) {
+        if (!r.saved) consider(sceneDist(r.x, r.y, p.x, p.y - 2), { type: 'rescue', id: r.id });
+      }
+      if (!bucketHeldRef.current) {
+        const b = bucketPosRef.current;
+        consider(sceneDist(b.x, b.y, p.x, p.y - 2), { type: 'bucket' });
+      } else {
+        if (carriedRef.current.length < BUCKET_CAPACITY) {
+          for (const item of trashRef.current) {
+            if (carriedRef.current.includes(item.id) || dumpedRef.current.includes(item.id) || collectingRef.current[item.id]) continue;
+            const pos = posRef.current[item.id];
+            consider(sceneDist(pos.x, pos.y, p.x, p.y - 2), { type: 'trash', id: item.id });
+          }
+        }
+        if (carriedRef.current.length > 0) {
+          const c = canPosRef.current;
+          consider(sceneDist(c.x, c.y, p.x, p.y - 2), { type: 'can' });
+        }
       }
       nearRef.current = best;
 
@@ -881,8 +1219,20 @@ export default function BeachCleanupGame() {
   const handleReplay = () => { setScore(0); setLevel(1); };
 
   const p = playerRef.current;
-  const nearId = nearRef.current;
+  const near = nearRef.current;
   const invulnerable = typeof performance !== 'undefined' && performance.now() < invulnUntilRef.current;
+  const grabLabel =
+    near?.type === 'bucket' ? 'BUCKET!' :
+    near?.type === 'can' ? 'DUMP!' :
+    near?.type === 'rescue' ? 'SAVE!' :
+    near?.type === 'trash' ? 'GRAB!' : null;
+
+  const nearPos =
+    near?.type === 'bucket' ? bucketPosRef.current :
+    near?.type === 'can' ? canPosRef.current :
+    near?.type === 'rescue' ? rescuesRef.current.find(r => r.id === near.id) :
+    near?.type === 'trash' ? posRef.current[near.id] :
+    null;
 
   return (
     <div className="p-4 max-w-screen-md mx-auto">
@@ -894,11 +1244,11 @@ export default function BeachCleanupGame() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/take5.jpg" alt="Girl Scout Troop 4434 on Rockaway Beach shouting Take 5!" className="mx-auto max-h-72 rounded-xl shadow-md" />
           <p className="font-beach text-2xl text-blue-500">🌊 Catch a wave and Take 5! 🏄‍♀️</p>
-          <p className="text-lg text-gray-700">Our beach needs your help!</p>
           <div className="text-base text-gray-600 space-y-1">
-            <p>Steer the cleanup volunteer around the beach, and swim out to reach floating trash.</p>
-            <p className="font-semibold">Move: arrow keys / WASD or the on-screen pad · Pick up: <kbd className="px-1.5 py-0.5 bg-white rounded border border-gray-300 text-sm">Space</kbd> or the GRAB button</p>
-            <p>Watch out for hungry seagulls in later levels — they&apos;ll snatch trash right out of your bag!</p>
+            <p><strong>1.</strong> Grab the bucket — it holds 5 pieces of trash. <strong>2.</strong> Fill it up. <strong>3.</strong> Dump it in the Take-5 trash can. Repeat until the beach sparkles!</p>
+            <p>Swim out for floating trash, and <strong>rescue</strong> tangled seagulls, seals, and sea turtles for bonus points.</p>
+            <p className="font-semibold">Move: arrow keys / WASD or the on-screen pad · Act: <kbd className="px-1.5 py-0.5 bg-white rounded border border-gray-300 text-sm">Space</kbd> or the GRAB button</p>
+            <p>Watch out for hungry seagulls — and keep an eye on the waves for whales… maybe even Whale-a-mina! 🐋</p>
           </div>
           <button
             onClick={handleStart}
@@ -920,6 +1270,16 @@ export default function BeachCleanupGame() {
           <div className="cloud" style={{ top: '10%', left: '-30%', width: 120, height: 40, animationDuration: '35s', animationDelay: '-10s' }} />
           <div className="cloud" style={{ top: '3%', left: '-50%', width: 60, height: 22, animationDuration: '30s', animationDelay: '-20s' }} />
 
+          {/* Whale sighting (behind everything in the water) */}
+          {whale && (
+            <div className="whale-rise absolute z-[6] pointer-events-none" style={{ left: `${whale.x}%`, top: '31%' }}>
+              <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-white/90 text-blue-900 text-[9px] sm:text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap shadow">
+                {WHALE_LABELS[whale.kind]}
+              </div>
+              <WhaleSprite kind={whale.kind} />
+            </div>
+          )}
+
           {/* Waves */}
           <div className="wave wave-1" />
           <div className="wave wave-2" />
@@ -934,18 +1294,30 @@ export default function BeachCleanupGame() {
               Level {level}/5
               <span className="hidden sm:inline"> · {cfg.name}</span>
             </div>
-            <div className="bg-black/50 text-white rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm font-bold backdrop-blur-sm">
-              🗑️ {foundItems.length}/{trashItems.length}
+            <div className="bg-black/50 text-white rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm font-bold backdrop-blur-sm text-right">
+              {bucketHeld ? `🪣 ${carried.length}/${BUCKET_CAPACITY}` : '🪣 Find the bucket!'}
+              <span className="block sm:inline sm:ml-2">✅ {dumped.length}/{trashItems.length}</span>
             </div>
+          </div>
+
+          {/* Bucket (before pickup) */}
+          {!bucketHeld && (
+            <div className="absolute z-20 pointer-events-none" style={{ left: `${bucketPosRef.current.x}%`, top: `${bucketPosRef.current.y}%`, transform: 'translate(-50%, -50%)' }}>
+              <div className="drop-shadow-lg"><BeachBucket /></div>
+            </div>
+          )}
+
+          {/* Take-5 Trash Can */}
+          <div className="absolute z-20 pointer-events-none" style={{ left: `${canPosRef.current.x}%`, top: `${canPosRef.current.y}%`, transform: 'translate(-50%, -60%)' }}>
+            <div className="drop-shadow-lg"><TrashCan /></div>
           </div>
 
           {/* Trash Items */}
           {trashItems.map((item) => {
             const trashType = getTrashType(item.typeKey);
-            if (foundItems.includes(item.id)) return null;
+            if (carried.includes(item.id) || dumped.includes(item.id)) return null;
             const isCollecting = collecting[item.id];
             const pos = posRef.current[item.id] ?? { x: item.x, y: item.y };
-            const isNear = nearId === item.id;
 
             return (
               <div
@@ -958,7 +1330,6 @@ export default function BeachCleanupGame() {
                   zIndex: item.zIndex,
                 }}
               >
-                {isNear && !isCollecting && <div className="grab-ring" />}
                 <div
                   className={isCollecting ? isCollecting : trashType.idleAnimation}
                   style={{ transform: `rotate(${item.rotation}deg)` }}
@@ -967,14 +1338,31 @@ export default function BeachCleanupGame() {
                     <TrashRenderer typeKey={item.typeKey} />
                   </div>
                 </div>
-                {isNear && !isCollecting && (
-                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-yellow-300 text-black text-[9px] sm:text-[10px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap animate-bounce">
-                    GRAB!
-                  </div>
-                )}
               </div>
             );
           })}
+
+          {/* Rescue animals */}
+          {rescues.map(r => !r.saved && (
+            <div
+              key={r.id}
+              className="absolute z-20 pointer-events-none"
+              style={{ left: `${r.x}%`, top: `${r.y}%`, transform: 'translate(-50%, -50%)' }}
+            >
+              <div className="rescue-alert absolute -top-5 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[10px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow">!</div>
+              <div className="drop-shadow-lg"><RescueSprite kind={r.kind} /></div>
+            </div>
+          ))}
+
+          {/* Grab ring + label on nearest target */}
+          {near && nearPos && (
+            <div className="absolute pointer-events-none z-40" style={{ left: `${nearPos.x}%`, top: `${nearPos.y}%`, transform: 'translate(-50%, -50%)' }}>
+              <div className="grab-ring" />
+              <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-yellow-300 text-black text-[9px] sm:text-[10px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap animate-bounce">
+                {grabLabel}
+              </div>
+            </div>
+          )}
 
           {/* Player */}
           <div
@@ -986,7 +1374,9 @@ export default function BeachCleanupGame() {
             }}
           >
             <div style={{ transform: `scaleX(${p.facing})` }}>
-              {p.swimming ? <SwimSprite /> : <WalkSprite moving={p.moving} />}
+              {p.swimming
+                ? <SwimSprite hasBucket={bucketHeld} bucketFill={carried.length} />
+                : <WalkSprite moving={p.moving} hasBucket={bucketHeld} bucketFill={carried.length} />}
             </div>
           </div>
 
@@ -1056,16 +1446,16 @@ export default function BeachCleanupGame() {
               </div>
               <button
                 className={`absolute bottom-3 right-3 z-[45] w-16 h-16 sm:w-20 sm:h-20 rounded-full font-black text-sm sm:text-base shadow-lg transition-transform ${
-                  nearId !== null
+                  near !== null
                     ? 'bg-yellow-400 text-black scale-110 animate-pulse ring-4 ring-yellow-200'
                     : 'bg-white/30 text-white/80 backdrop-blur-sm'
                 }`}
                 style={{ touchAction: 'none' }}
-                onPointerDown={(e) => { e.preventDefault(); collect(nearRef.current); }}
+                onPointerDown={(e) => { e.preventDefault(); grab(); }}
                 onClick={e => e.stopPropagation()}
-                aria-label="Grab trash"
+                aria-label="Grab"
               >
-                GRAB
+                {grabLabel ?? 'GRAB'}
               </button>
             </>
           )}
@@ -1098,7 +1488,7 @@ export default function BeachCleanupGame() {
       {/* Desktop control hint */}
       {cfg && (
         <p className="text-center text-xs text-gray-500 mt-2 hidden sm:block">
-          Move: arrow keys / WASD · Pick up: Space · Swim into the water to reach floating trash!
+          Move: arrow keys / WASD · Act: Space · Bucket first, then trash, then dump it in the Take-5 can!
         </p>
       )}
 

@@ -369,6 +369,45 @@ body {
   border-top-color: white;
 }
 
+/* ===== Whales ===== */
+
+@keyframes whale-rise {
+  0% { transform: translateY(35px); opacity: 0; }
+  15% { transform: translateY(0); opacity: 1; }
+  80% { transform: translateY(2px); opacity: 1; }
+  100% { transform: translateY(40px); opacity: 0; }
+}
+.whale-rise { animation: whale-rise 6s ease-in-out forwards; }
+
+@keyframes whale-spout-puff {
+  0%, 100% { transform: scaleY(0.4); opacity: 0.3; }
+  50% { transform: scaleY(1.15); opacity: 0.9; }
+}
+.whale-spout {
+  transform-origin: bottom center;
+  animation: whale-spout-puff 1.4s ease-in-out infinite;
+}
+
+/* ===== Rescue Animals ===== */
+
+@keyframes rescue-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-3px) rotate(2deg); }
+}
+.rescue-bob { animation: rescue-bob 1.6s ease-in-out infinite; }
+
+@keyframes gull-flutter {
+  0%, 100% { transform: rotate(-15deg); }
+  50% { transform: rotate(50deg); }
+}
+.gull-flutter { animation: gull-flutter 0.18s ease-in-out infinite; }
+
+@keyframes rescue-alert-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.35); }
+}
+.rescue-alert { animation: rescue-alert-pulse 0.9s ease-in-out infinite; }
+
 /* ===== Touch D-pad ===== */
 
 .dpad-btn {
