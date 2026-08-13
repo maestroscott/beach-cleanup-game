@@ -77,6 +77,7 @@ interface LevelConfig {
   drift: number;
   seagulls: number;
   rescues: RescueKind[];
+  tide?: boolean;
   name: string;
 }
 
@@ -109,7 +110,7 @@ const LEVELS: LevelConfig[] = [
   { trash: 8,  waterFrac: 0.30, drift: 0.6, seagulls: 0, rescues: ['turtle'],                name: 'Wading In' },
   { trash: 10, waterFrac: 0.40, drift: 1.2, seagulls: 1, rescues: ['gull', 'seal'],          name: 'Gull Trouble' },
   { trash: 12, waterFrac: 0.50, drift: 1.8, seagulls: 2, rescues: ['gull', 'turtle'],        name: 'Rough Waters' },
-  { trash: 14, waterFrac: 0.60, drift: 2.6, seagulls: 3, rescues: ['gull', 'seal', 'turtle'], name: 'Storm Surge' },
+  { trash: 14, waterFrac: 0.60, drift: 2.6, seagulls: 3, rescues: ['gull', 'seal', 'turtle'], tide: true, name: 'Storm Surge' },
 ];
 
 const RESCUE_TOASTS: Record<RescueKind, string> = {
@@ -682,31 +683,77 @@ function WhaleSprite({ kind }: { kind: WhaleKind }) {
       </div>
     );
   }
-  // Whale-a-mina: Rockaway's psychedelic mosaic whale (sun for an eye!)
+  // Whale-a-mina: Rockaway's mosaic whale — tiled body, a sun for one eye,
+  // a moon on her flank, and a great big grin.
   return (
-    <div className="relative w-28 h-14">
-      {/* body with mosaic patches */}
-      <div className="absolute bottom-0 left-0 w-22 h-11 rounded-t-[60%] overflow-hidden" style={{ width: '88px', background: '#3b82f6' }}>
-        <div className="absolute top-1 left-2 w-4 h-3 bg-pink-400/80 rounded-sm" style={{ transform: 'rotate(8deg)' }} />
-        <div className="absolute top-4 left-7 w-5 h-4 bg-teal-300/80 rounded-sm" style={{ transform: 'rotate(-10deg)' }} />
-        <div className="absolute top-1 left-12 w-4 h-3 bg-yellow-300/80 rounded-sm" style={{ transform: 'rotate(15deg)' }} />
-        <div className="absolute bottom-1 left-3 w-4 h-3 bg-purple-400/80 rounded-sm" style={{ transform: 'rotate(-6deg)' }} />
-        <div className="absolute bottom-2 left-10 w-4 h-3 bg-orange-400/80 rounded-sm" style={{ transform: 'rotate(12deg)' }} />
-        <div className="absolute top-5 left-1 w-3 h-3 bg-lime-300/80 rounded-sm" style={{ transform: 'rotate(20deg)' }} />
+    <div className="relative w-36 h-[72px]">
+      <div className="whale-spout absolute -top-2 text-[11px]" style={{ left: '96px' }}>✨</div>
+      <div className="whale-spout absolute -top-4 text-[9px]" style={{ left: '106px', animationDelay: '-0.6s' }}>✨</div>
+      <svg viewBox="0 0 140 70" className="w-full h-full drop-shadow-md">
+        <defs>
+          <clipPath id="wm-body">
+            <path d="M4 8 C12 22 14 28 22 32 C40 18 68 10 94 13 C119 16 134 30 136 46 C136 58 127 66 108 67 L32 67 C21 61 16 52 14 44 C10 36 6 30 1 26 C7 23 7 16 4 8 Z" />
+          </clipPath>
+        </defs>
+        {/* body base (deep blue, the grout between tiles) */}
+        <path d="M4 8 C12 22 14 28 22 32 C40 18 68 10 94 13 C119 16 134 30 136 46 C136 58 127 66 108 67 L32 67 C21 61 16 52 14 44 C10 36 6 30 1 26 C7 23 7 16 4 8 Z" fill="#1e40af" />
+        <g clipPath="url(#wm-body)">
+          {/* mosaic tile rows */}
+          <g opacity="0.9">
+            <rect x="24" y="24" width="8" height="8" rx="1.5" fill="#5eead4" transform="rotate(6 28 28)" />
+            <rect x="35" y="19" width="8" height="8" rx="1.5" fill="#34d399" transform="rotate(-8 39 23)" />
+            <rect x="46" y="15" width="8" height="8" rx="1.5" fill="#f0f9ff" transform="rotate(5 50 19)" />
+            <rect x="57" y="13" width="8" height="8" rx="1.5" fill="#2563eb" transform="rotate(-5 61 17)" />
+            <rect x="68" y="12" width="8" height="8" rx="1.5" fill="#a7f3d0" transform="rotate(9 72 16)" />
+            <rect x="80" y="13" width="8" height="8" rx="1.5" fill="#38bdf8" transform="rotate(-7 84 17)" />
+            <rect x="91" y="15" width="8" height="8" rx="1.5" fill="#93c5fd" transform="rotate(6 95 19)" />
+            <rect x="27" y="35" width="8" height="8" rx="1.5" fill="#a7f3d0" transform="rotate(-9 31 39)" />
+            <rect x="38" y="30" width="8" height="8" rx="1.5" fill="#38bdf8" transform="rotate(7 42 34)" />
+            <rect x="49" y="26" width="8" height="8" rx="1.5" fill="#ffffff" transform="rotate(-6 53 30)" />
+            <rect x="60" y="24" width="8" height="8" rx="1.5" fill="#5eead4" transform="rotate(8 64 28)" />
+            <rect x="71" y="23" width="8" height="8" rx="1.5" fill="#f0f9ff" transform="rotate(-8 75 27)" />
+            <rect x="88" y="26" width="8" height="8" rx="1.5" fill="#34d399" transform="rotate(5 92 30)" />
+            <rect x="22" y="46" width="8" height="8" rx="1.5" fill="#2563eb" transform="rotate(6 26 50)" />
+            <rect x="33" y="42" width="8" height="8" rx="1.5" fill="#93c5fd" transform="rotate(-7 37 46)" />
+            <rect x="44" y="38" width="8" height="8" rx="1.5" fill="#a7f3d0" transform="rotate(9 48 42)" />
+            <rect x="55" y="36" width="8" height="8" rx="1.5" fill="#38bdf8" transform="rotate(-5 59 40)" />
+            <rect x="66" y="35" width="8" height="8" rx="1.5" fill="#ffffff" transform="rotate(7 70 39)" />
+            <rect x="77" y="36" width="8" height="8" rx="1.5" fill="#5eead4" transform="rotate(-9 81 40)" />
+            <rect x="2" y="12" width="7" height="7" rx="1.5" fill="#f0f9ff" transform="rotate(12 5 15)" />
+            <rect x="6" y="22" width="7" height="7" rx="1.5" fill="#34d399" transform="rotate(-10 9 25)" />
+            <rect x="8" y="34" width="7" height="7" rx="1.5" fill="#38bdf8" transform="rotate(8 11 37)" />
+            <rect x="100" y="20" width="8" height="8" rx="1.5" fill="#f0f9ff" transform="rotate(-6 104 24)" />
+            <rect x="120" y="28" width="8" height="8" rx="1.5" fill="#5eead4" transform="rotate(8 124 32)" />
+            <rect x="125" y="40" width="8" height="8" rx="1.5" fill="#34d399" transform="rotate(-7 129 44)" />
+          </g>
+          {/* pale ridged belly */}
+          <path d="M30 67 L110 67 C122 66 129 61 132 54 L28 54 Z" fill="#dbeafe" opacity="0.75" />
+          <line x1="30" y1="58" x2="128" y2="58" stroke="#93c5fd" strokeWidth="1" opacity="0.8" />
+          <line x1="30" y1="62" x2="124" y2="62" stroke="#93c5fd" strokeWidth="1" opacity="0.8" />
+          {/* crescent moon on her flank (sun for one eye, moon for the other!) */}
+          <path d="M52 50 a7 7 0 1 0 8 9 a5.5 5.5 0 1 1 -8 -9" fill="#f8fafc" opacity="0.95" transform="rotate(-15 56 55)" />
+        </g>
         {/* sun eye */}
-        <div className="absolute top-3 right-3 w-4 h-4 bg-yellow-400 rounded-full border-2 border-orange-500">
-          <div className="absolute inset-1 bg-yellow-200 rounded-full" />
-        </div>
-        {/* big smile */}
-        <div className="absolute bottom-1 right-1 w-8 h-3 border-b-4 border-white/90 rounded-b-full" />
-      </div>
-      {/* happy tail up */}
-      <div className="absolute bottom-1 right-0 w-7 h-8 bg-blue-500" style={{ clipPath: 'polygon(0 100%, 20% 20%, 0 0, 50% 25%, 100% 0, 80% 20%, 100% 100%)' }}>
-        <div className="absolute bottom-1 left-1 w-2 h-2 bg-pink-400/80 rounded-sm" />
-        <div className="absolute bottom-3 left-3 w-2 h-2 bg-teal-300/80 rounded-sm" />
-      </div>
-      {/* sparkle spout */}
-      <div className="whale-spout absolute -top-2 left-6 text-[10px]">✨</div>
+        <g>
+          <g stroke="#f59e0b" strokeWidth="2" strokeLinecap="round">
+            <line x1="112" y1="20" x2="112" y2="16" />
+            <line x1="112" y1="44" x2="112" y2="48" />
+            <line x1="100" y1="32" x2="96" y2="32" />
+            <line x1="124" y1="32" x2="128" y2="32" />
+            <line x1="104" y1="24" x2="101" y2="21" />
+            <line x1="120" y1="24" x2="123" y2="21" />
+            <line x1="104" y1="40" x2="101" y2="43" />
+            <line x1="120" y1="40" x2="123" y2="43" />
+          </g>
+          <circle cx="112" cy="32" r="9" fill="#fbbf24" stroke="#f59e0b" strokeWidth="1.5" />
+          <circle cx="112" cy="32" r="5.5" fill="#fde68a" />
+          <circle cx="113.5" cy="31" r="2.4" fill="#78350f" />
+          <circle cx="114.5" cy="30" r="0.8" fill="#fff" />
+        </g>
+        {/* the famous grin */}
+        <path d="M92 56 Q114 64 134 51" stroke="#ffffff" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d="M96 58.5 Q114 65 130 55.5" stroke="#fca5a5" strokeWidth="1.5" fill="none" strokeLinecap="round" opacity="0.9" />
+      </svg>
     </div>
   );
 }
@@ -809,6 +856,7 @@ export default function BeachCleanupGame() {
   const [collecting, setCollecting] = useState<Record<number, string>>({});
   const [rescues, setRescues] = useState<Rescue[]>([]);
   const [whale, setWhale] = useState<WhaleSighting | null>(null);
+  const [tideActive, setTideActive] = useState(false);
   const [ripples, setRipples] = useState<RippleEffect[]>([]);
   const [sandParticles, setSandParticles] = useState<SandParticle[]>([]);
   const [scoutActive, setScoutActive] = useState(false);
@@ -830,6 +878,8 @@ export default function BeachCleanupGame() {
   const rescuesRef = useRef<Rescue[]>([]);
   const whaleRef = useRef<WhaleSighting | null>(null);
   const whaleNextRef = useRef(0);
+  const tideRef = useRef({ active: false, start: 0, converted: false });
+  const tideNextRef = useRef(0);
   const scoutQueueRef = useRef<number[]>([]);
   const invulnUntilRef = useRef(0);
   const nearRef = useRef<NearTarget>(null);
@@ -957,6 +1007,10 @@ export default function BeachCleanupGame() {
     if (process.env.NODE_ENV !== 'production') {
       (window as unknown as Record<string, unknown>).__take5 = {
         setLevel,
+        whale: (kind: WhaleKind) => {
+          whaleRef.current = { kind, x: 45, until: performance.now() + 6000 };
+          setWhale(whaleRef.current);
+        },
         state: () => ({
           player: { ...playerRef.current },
           bucket: { ...bucketPosRef.current, held: bucketHeldRef.current },
@@ -1009,7 +1063,12 @@ export default function BeachCleanupGame() {
 
     whaleRef.current = null;
     setWhale(null);
-    whaleNextRef.current = performance.now() + rand(6000, 14000);
+    // Whales are a rare surprise — the first one takes a while to show up.
+    whaleNextRef.current = performance.now() + rand(20000, 40000);
+
+    tideRef.current = { active: false, start: 0, converted: false };
+    setTideActive(false);
+    tideNextRef.current = performance.now() + rand(12000, 22000);
 
     invulnUntilRef.current = 0;
     nearRef.current = null;
@@ -1148,16 +1207,63 @@ export default function BeachCleanupGame() {
         }
       }
 
-      // --- whale sightings ---
+      // --- whale sightings (rare — a real surprise when one surfaces) ---
       if (whaleRef.current && now > whaleRef.current.until) {
         whaleRef.current = null;
         setWhale(null);
-        whaleNextRef.current = now + rand(9000, 18000);
+        whaleNextRef.current = now + rand(30000, 60000);
       } else if (!whaleRef.current && now > whaleNextRef.current) {
         const roll = Math.random();
-        const kind: WhaleKind = roll < 0.2 ? 'whalemina' : roll < 0.6 ? 'humpback' : 'blue';
-        whaleRef.current = { kind, x: rand(12, 78), until: now + 6000 };
+        const kind: WhaleKind = roll < 0.15 ? 'whalemina' : roll < 0.6 ? 'humpback' : 'blue';
+        whaleRef.current = { kind, x: rand(12, 75), until: now + 6000 };
         setWhale(whaleRef.current);
+      }
+
+      // --- the tide comes in (final level): washes beach trash out to sea ---
+      const levelCfg = LEVELS[level - 1];
+      if (levelCfg.tide) {
+        const tide = tideRef.current;
+        if (!tide.active && now > tideNextRef.current) {
+          tide.active = true;
+          tide.start = now;
+          tide.converted = false;
+          setTideActive(true);
+          showToast('🌊 The tide is coming in!');
+        }
+        if (tide.active) {
+          if (!tide.converted && now - tide.start > 1600) {
+            tide.converted = true;
+            const landIds = trashRef.current
+              .filter(i => !i.floating
+                && !carriedRef.current.includes(i.id)
+                && !dumpedRef.current.includes(i.id)
+                && !collectingRef.current[i.id])
+              .map(i => i.id);
+            const washed = landIds.sort(() => Math.random() - 0.5).slice(0, 3);
+            for (const id of washed) {
+              const item = trashRef.current.find(it => it.id === id)!;
+              const pos = posRef.current[id];
+              item.floating = true;
+              item.zone = 'water';
+              item.baseY = rand(29, 41);
+              item.driftSpeed = levelCfg.drift * rand(0.5, 1.5) * (Math.random() < 0.5 ? -1 : 1);
+              item.phase = rand(0, Math.PI * 2);
+              posRef.current[id] = {
+                x: Math.min(90, Math.max(6, pos.x + rand(-8, 8))),
+                y: item.baseY,
+              };
+              addRipple(posRef.current[id].x, item.baseY);
+            }
+            if (washed.length > 0) {
+              showToast(`🌊 The tide washed ${washed.length} piece${washed.length > 1 ? 's' : ''} of trash into the ocean! Swim for it!`);
+            }
+          }
+          if (now - tide.start > 3500) {
+            tide.active = false;
+            setTideActive(false);
+            tideNextRef.current = now + rand(22000, 40000);
+          }
+        }
       }
 
       // --- nearest grabbable target ---
@@ -1284,6 +1390,9 @@ export default function BeachCleanupGame() {
           <div className="wave wave-1" />
           <div className="wave wave-2" />
           <div className="wave wave-3" />
+
+          {/* Incoming tide surge (final level) */}
+          {tideActive && <div className="tide-surge" />}
 
           {/* HUD */}
           <div className="absolute top-0 left-0 right-0 p-2 sm:p-3 flex justify-between items-start pointer-events-none z-50">
