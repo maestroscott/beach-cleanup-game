@@ -1917,8 +1917,9 @@ export default function BeachCleanupGame() {
             <p className="font-semibold">Keep helping our beaches:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>
-                <a href="https://www.jbrpc.org" target="_blank" rel="noopener noreferrer" className="underline text-blue-600 font-semibold">Jamaica Bay-Rockaway Parks Conservancy</a>
-                {' '}— join a real cleanup right here in the Rockaways
+                <a href="https://www.jbrpc.org/events/2026/6/29/rockaway-refresh-summer-opening-s864y-h2kad-eb7f4-h5hb3-mzc5a" target="_blank" rel="noopener noreferrer" className="underline text-blue-600 font-semibold">Join a Rockaway Refresh cleanup!</a>
+                {' '}— Monday afternoons all summer at Beach 17th Street, run by the{' '}
+                <a href="https://www.jbrpc.org" target="_blank" rel="noopener noreferrer" className="underline text-blue-600">Jamaica Bay-Rockaway Parks Conservancy</a>
               </li>
               <li>
                 <a href="https://www.littoralsociety.org/" target="_blank" rel="noopener noreferrer" className="underline text-blue-600">American Littoral Society</a>
