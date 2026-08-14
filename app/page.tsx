@@ -502,22 +502,28 @@ function WalkSprite({ moving, hasBucket, bucketFill, headSrc }: { moving: boolea
       <svg viewBox="0 0 40 64" className="w-full h-full drop-shadow-sm">
         {/* legs (animated) */}
         <g className="player-leg player-leg-l">
-          <rect x="13" y="48" width="5" height="12" rx="2.5" fill="#fed7aa" />
+          <rect x="13" y="48" width="5" height="12" rx="2.5" fill="#fdba74" stroke="#b45309" strokeWidth="0.8" />
           <ellipse cx="15.5" cy="60.5" rx="3.4" ry="2" fill="#f472b6" />
         </g>
         <g className="player-leg player-leg-r">
-          <rect x="22" y="48" width="5" height="12" rx="2.5" fill="#fed7aa" />
+          <rect x="22" y="48" width="5" height="12" rx="2.5" fill="#fdba74" stroke="#b45309" strokeWidth="0.8" />
           <ellipse cx="24.5" cy="60.5" rx="3.4" ry="2" fill="#f472b6" />
         </g>
         {/* shorts */}
         <path d="M12 42 H28 V49 H21.5 L20 46 L18.5 49 H12 Z" fill="#2563eb" />
         {/* arms */}
-        <path d="M12 26 C8.5 29 7 33 7.5 37" stroke="#fed7aa" strokeWidth="4" fill="none" strokeLinecap="round" />
-        <path d="M28 26 C31.5 29 33 32 33 35" stroke="#fed7aa" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M12 26 C8.5 29 7 33 7.5 37" stroke="#b45309" strokeWidth="5.6" fill="none" strokeLinecap="round" />
+        <path d="M12 26 C8.5 29 7 33 7.5 37" stroke="#fdba74" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M28 26 C31.5 29 33 32 33 35" stroke="#b45309" strokeWidth="5.6" fill="none" strokeLinecap="round" />
+        <path d="M28 26 C31.5 29 33 32 33 35" stroke="#fdba74" strokeWidth="4" fill="none" strokeLinecap="round" />
         {/* torso: green Take-5 tee */}
         <path d="M12 25 C12 22 15 20 20 20 C25 20 28 22 28 25 L28 43 L12 43 Z" fill="#22c55e" />
         <path d="M12 25 C12 22 15 20 20 20 C25 20 28 22 28 25 L28 27 C24 25.5 16 25.5 12 27 Z" fill="#16a34a" opacity="0.5" />
         <text x="20" y="37" fontSize="10" fontWeight="900" fill="#ffffff" textAnchor="middle" fontFamily="Arial, sans-serif">5</text>
+        {/* Girl Scout vest over the tee */}
+        <rect x="11.5" y="23" width="5" height="20" rx="2" fill="#047857" stroke="#ffffff" strokeWidth="0.7" />
+        <rect x="23.5" y="23" width="5" height="20" rx="2" fill="#047857" stroke="#ffffff" strokeWidth="0.7" />
+        <rect x="24.3" y="37.5" width="3.4" height="2.6" rx="0.6" fill="#facc15" />
         {/* drawn head only when no scout head is assigned */}
         {!headSrc && (
           <>
@@ -554,9 +560,12 @@ function SwimSprite({ hasBucket, bucketFill, headSrc }: { hasBucket: boolean; bu
       )}
       <svg viewBox="0 0 48 40" className="w-full h-full">
         {/* reaching arm */}
-        <path d="M5 21 C10 16 16 14 22 15" stroke="#fed7aa" strokeWidth="4.5" fill="none" strokeLinecap="round" />
-        {/* shoulders at the waterline */}
+        <path d="M5 21 C10 16 16 14 22 15" stroke="#b45309" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M5 21 C10 16 16 14 22 15" stroke="#fdba74" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+        {/* shoulders at the waterline, vest straps showing */}
         <path d="M17 22 C20 18.5 32 18.5 35 22 C33 26.5 19 26.5 17 22 Z" fill="#22c55e" />
+        <rect x="18" y="20" width="3.6" height="4.5" rx="1.6" fill="#047857" stroke="#ffffff" strokeWidth="0.5" />
+        <rect x="30.4" y="20" width="3.6" height="4.5" rx="1.6" fill="#047857" stroke="#ffffff" strokeWidth="0.5" />
         {/* drawn head only when no scout head is assigned */}
         {!headSrc && (
           <>
@@ -590,15 +599,18 @@ function DiveSprite() {
       <svg viewBox="0 0 64 64" className="w-full h-full drop-shadow-sm">
         <g transform="rotate(38 32 32)">
           {/* legs together, trailing */}
-          <path d="M8 28 L22 28" stroke="#fed7aa" strokeWidth="5" strokeLinecap="round" />
+          <path d="M8 28 L22 28" stroke="#b45309" strokeWidth="6.6" strokeLinecap="round" />
+          <path d="M8 28 L22 28" stroke="#fdba74" strokeWidth="5" strokeLinecap="round" />
           <ellipse cx="7" cy="28" rx="3" ry="2.2" fill="#f472b6" />
           {/* shorts */}
           <rect x="20" y="24.5" width="8" height="7" rx="2" fill="#2563eb" />
           {/* torso */}
           <path d="M26 24 C33 22.5 38 22.5 42 25 L42 31 C38 33.5 33 33.5 26 32 Z" fill="#22c55e" />
           {/* arms extended past the head */}
-          <path d="M40 25.5 C48 23.5 54 23.5 59 25.5" stroke="#fed7aa" strokeWidth="3.4" fill="none" strokeLinecap="round" />
-          <path d="M40 30.5 C48 32 54 32 59 30.5" stroke="#fed7aa" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+          <path d="M40 25.5 C48 23.5 54 23.5 59 25.5" stroke="#b45309" strokeWidth="4.8" fill="none" strokeLinecap="round" />
+          <path d="M40 25.5 C48 23.5 54 23.5 59 25.5" stroke="#fdba74" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+          <path d="M40 30.5 C48 32 54 32 59 30.5" stroke="#b45309" strokeWidth="4.8" fill="none" strokeLinecap="round" />
+          <path d="M40 30.5 C48 32 54 32 59 30.5" stroke="#fdba74" strokeWidth="3.4" fill="none" strokeLinecap="round" />
           {/* head tucked between the arms */}
           <circle cx="47" cy="28" r="6" fill="#fed7aa" />
           <path d="M41.5 26 C42 21.5 45 20 47.5 20 C50.5 20 53 22 52.8 26 C50.8 23.5 49 22.8 47 22.8 C45 22.8 43 24 41.5 26 Z" fill="#92400e" />
@@ -1289,14 +1301,15 @@ export default function BeachCleanupGame() {
     if (scoutQueueRef.current.length < 2) {
       scoutQueueRef.current = kidIndices.sort(() => Math.random() - 0.5);
     }
-    if (level === 5) {
-      setCameoHeads([scoutQueueRef.current.shift()!, LEADER_INDEX, scoutQueueRef.current.shift()!]);
-    } else {
-      setCameoHeads([scoutQueueRef.current.shift()!]);
-    }
+    const picks = level === 5
+      ? [scoutQueueRef.current.shift()!, LEADER_INDEX, scoutQueueRef.current.shift()!]
+      : [scoutQueueRef.current.shift()!];
+    setCameoHeads(picks);
 
-    // the volunteer doing the cleanup is a random scout each level too
-    setPlayerHead(Math.floor(Math.random() * SCOUT_HEADS.length));
+    // the volunteer doing the cleanup is a random scout each level too,
+    // never the same scout who runs the cameo this level
+    const others = SCOUT_HEADS.map((_, i) => i).filter(i => !picks.includes(i));
+    setPlayerHead(others[Math.floor(Math.random() * others.length)]);
 
     setScoutActive(false);
     setIntro(true);
