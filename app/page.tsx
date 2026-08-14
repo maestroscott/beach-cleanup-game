@@ -180,7 +180,8 @@ const LEVEL_FACTS = [
 
 type Uniform = 'daisy' | 'brownie' | 'junior' | 'leader';
 
-// Real Troop 4434 heads (public/scouts/headN.png) on cartoon uniform bodies.
+// Cartoon Troop 4434 heads (public/scouts/headN.png) on cartoon uniform bodies.
+// Real photos live in private/original-photos/ and are not deployed.
 const SCOUT_HEADS: { src: string; uniform: Uniform }[] = [
   { src: '/scouts/head1.png',  uniform: 'daisy' },
   { src: '/scouts/head2.png',  uniform: 'brownie' },
@@ -599,7 +600,7 @@ function DiveSprite() {
 }
 
 // ===== Girl Scout Cameo =====
-// Bobblehead style: a real Troop 4434 photo head on a cartoon body wearing
+// Bobblehead style: a cartoon Troop 4434 head on a cartoon body wearing
 // the right uniform — blue Daisy vest, brown Brownie sash, green Junior vest,
 // or the leader's volunteer tee.
 
@@ -615,7 +616,7 @@ function BobbleScout({ headSrc, uniform }: { headSrc: string; uniform: Uniform }
     null;
   return (
     <div className="relative w-14 h-full shrink-0 scout-bounce">
-      {/* photo head (cartoon circle fallback) */}
+      {/* cartoon head (circle fallback) */}
       {!imgFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -1883,7 +1884,7 @@ export default function BeachCleanupGame() {
             <div className="space-y-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/troop.jpg" alt="Girl Scout Troop 4434" className="w-full rounded-lg shadow-md" />
-              <p className="text-sm text-center text-gray-600">The original poster and the scouts of Troop 4434 who created Take-5!</p>
+              <p className="text-sm text-center text-gray-600">The original poster and a cartoon of Troop 4434, the scouts who created Take-5!</p>
             </div>
           </div>
 

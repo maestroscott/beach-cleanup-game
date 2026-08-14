@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Playwright test artifacts
 .playwright-mcp/
+
+# Real troop photos — keep off the internet
+/private/
