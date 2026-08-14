@@ -491,9 +491,14 @@ function BucketSprite({ fill }: { fill: number }) {
   );
 }
 
-function WalkSprite({ moving, hasBucket, bucketFill }: { moving: boolean; hasBucket: boolean; bucketFill: number }) {
+function WalkSprite({ moving, hasBucket, bucketFill, headSrc }: { moving: boolean; hasBucket: boolean; bucketFill: number; headSrc?: string }) {
   return (
     <div className={`relative w-14 h-[90px] ${moving ? 'walking' : ''}`}>
+      {/* random Troop 4434 scout head on the volunteer */}
+      {headSrc && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={headSrc} alt="" className="absolute top-0 left-1/2 -translate-x-1/2 h-[40%] w-auto max-w-none z-10 drop-shadow-sm" />
+      )}
       <svg viewBox="0 0 40 64" className="w-full h-full drop-shadow-sm">
         {/* legs (animated) */}
         <g className="player-leg player-leg-l">
@@ -513,19 +518,21 @@ function WalkSprite({ moving, hasBucket, bucketFill }: { moving: boolean; hasBuc
         <path d="M12 25 C12 22 15 20 20 20 C25 20 28 22 28 25 L28 43 L12 43 Z" fill="#22c55e" />
         <path d="M12 25 C12 22 15 20 20 20 C25 20 28 22 28 25 L28 27 C24 25.5 16 25.5 12 27 Z" fill="#16a34a" opacity="0.5" />
         <text x="20" y="37" fontSize="10" fontWeight="900" fill="#ffffff" textAnchor="middle" fontFamily="Arial, sans-serif">5</text>
-        {/* head */}
-        <circle cx="20" cy="11.5" r="8" fill="#fed7aa" />
-        {/* hair + bun */}
-        <path d="M12 11.5 C11 4.5 15.5 1.5 20 1.5 C24.5 1.5 29 4.5 28 11.5 C26 7.5 23 6 20 6 C17 6 14 7.5 12 11.5 Z" fill="#92400e" />
-        <circle cx="26.5" cy="3.5" r="3.2" fill="#92400e" />
-        {/* face */}
-        <circle cx="16.8" cy="11.5" r="1.2" fill="#1f2937" />
-        <circle cx="23.2" cy="11.5" r="1.2" fill="#1f2937" />
-        <circle cx="17.2" cy="11" r="0.4" fill="#ffffff" />
-        <circle cx="23.6" cy="11" r="0.4" fill="#ffffff" />
-        <path d="M17 15.5 Q20 17.8 23 15.5" stroke="#c2410c" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-        <circle cx="14" cy="14" r="1.4" fill="#fda4af" opacity="0.55" />
-        <circle cx="26" cy="14" r="1.4" fill="#fda4af" opacity="0.55" />
+        {/* drawn head only when no scout head is assigned */}
+        {!headSrc && (
+          <>
+            <circle cx="20" cy="11.5" r="8" fill="#fed7aa" />
+            <path d="M12 11.5 C11 4.5 15.5 1.5 20 1.5 C24.5 1.5 29 4.5 28 11.5 C26 7.5 23 6 20 6 C17 6 14 7.5 12 11.5 Z" fill="#92400e" />
+            <circle cx="26.5" cy="3.5" r="3.2" fill="#92400e" />
+            <circle cx="16.8" cy="11.5" r="1.2" fill="#1f2937" />
+            <circle cx="23.2" cy="11.5" r="1.2" fill="#1f2937" />
+            <circle cx="17.2" cy="11" r="0.4" fill="#ffffff" />
+            <circle cx="23.6" cy="11" r="0.4" fill="#ffffff" />
+            <path d="M17 15.5 Q20 17.8 23 15.5" stroke="#c2410c" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+            <circle cx="14" cy="14" r="1.4" fill="#fda4af" opacity="0.55" />
+            <circle cx="26" cy="14" r="1.4" fill="#fda4af" opacity="0.55" />
+          </>
+        )}
       </svg>
       {/* bucket in hand once collected */}
       {hasBucket && (
@@ -537,21 +544,30 @@ function WalkSprite({ moving, hasBucket, bucketFill }: { moving: boolean; hasBuc
   );
 }
 
-function SwimSprite({ hasBucket, bucketFill }: { hasBucket: boolean; bucketFill: number }) {
+function SwimSprite({ hasBucket, bucketFill, headSrc }: { hasBucket: boolean; bucketFill: number; headSrc?: string }) {
   return (
     <div className="relative w-16 h-[53px] swim-bob">
+      {/* random Troop 4434 scout head on the swimmer */}
+      {headSrc && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={headSrc} alt="" className="absolute -top-1 left-[56%] -translate-x-1/2 h-[52%] w-auto max-w-none z-10 drop-shadow-sm" />
+      )}
       <svg viewBox="0 0 48 40" className="w-full h-full">
         {/* reaching arm */}
         <path d="M5 21 C10 16 16 14 22 15" stroke="#fed7aa" strokeWidth="4.5" fill="none" strokeLinecap="round" />
         {/* shoulders at the waterline */}
         <path d="M17 22 C20 18.5 32 18.5 35 22 C33 26.5 19 26.5 17 22 Z" fill="#22c55e" />
-        {/* head */}
-        <circle cx="27" cy="13" r="7.5" fill="#fed7aa" />
-        <path d="M19.5 13 C18.8 6.5 23 3.8 27 3.8 C31 3.8 35.2 6.5 34.5 13 C32.5 9.5 30 8 27 8 C24 8 21.5 9.5 19.5 13 Z" fill="#92400e" />
-        <circle cx="33" cy="5.5" r="2.8" fill="#92400e" />
-        <circle cx="24.2" cy="13" r="1.1" fill="#1f2937" />
-        <circle cx="29.8" cy="13" r="1.1" fill="#1f2937" />
-        <path d="M24.5 16.5 Q27 18.3 29.5 16.5" stroke="#c2410c" strokeWidth="1" fill="none" strokeLinecap="round" />
+        {/* drawn head only when no scout head is assigned */}
+        {!headSrc && (
+          <>
+            <circle cx="27" cy="13" r="7.5" fill="#fed7aa" />
+            <path d="M19.5 13 C18.8 6.5 23 3.8 27 3.8 C31 3.8 35.2 6.5 34.5 13 C32.5 9.5 30 8 27 8 C24 8 21.5 9.5 19.5 13 Z" fill="#92400e" />
+            <circle cx="33" cy="5.5" r="2.8" fill="#92400e" />
+            <circle cx="24.2" cy="13" r="1.1" fill="#1f2937" />
+            <circle cx="29.8" cy="13" r="1.1" fill="#1f2937" />
+            <path d="M24.5 16.5 Q27 18.3 29.5 16.5" stroke="#c2410c" strokeWidth="1" fill="none" strokeLinecap="round" />
+          </>
+        )}
         {/* splash */}
         <ellipse cx="24" cy="31" rx="20" ry="3.6" fill="#ffffff" opacity="0.55" />
         <ellipse cx="4.5" cy="28.5" rx="4" ry="2" fill="#ffffff" opacity="0.7" />
@@ -600,11 +616,29 @@ function DiveSprite() {
 }
 
 // ===== Girl Scout Cameo =====
-// Bobblehead style: a cartoon Troop 4434 head on a cartoon body wearing
-// the right uniform — blue Daisy vest, brown Brownie sash, green Junior vest,
-// or the leader's volunteer tee.
+// Full bobblehead figurines of the Troop 4434 scouts (public/scouts/figN.png)
+// hop across the beach. Falls back to a drawn uniform body with the matching
+// head sticker if a figurine image is missing.
 
-function BobbleScout({ headSrc, uniform }: { headSrc: string; uniform: Uniform }) {
+function BobbleScout({ index }: { index: number }) {
+  const [figFailed, setFigFailed] = useState(false);
+  if (!figFailed) {
+    return (
+      <div className="relative h-full shrink-0 scout-bounce">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/scouts/fig${index + 1}.png`}
+          alt="Girl Scout"
+          onError={() => setFigFailed(true)}
+          className="h-full w-auto max-w-none drop-shadow-md"
+        />
+      </div>
+    );
+  }
+  return <DrawnScout headSrc={SCOUT_HEADS[index].src} uniform={SCOUT_HEADS[index].uniform} />;
+}
+
+function DrawnScout({ headSrc, uniform }: { headSrc: string; uniform: Uniform }) {
   const [imgFailed, setImgFailed] = useState(false);
   const tee =
     uniform === 'daisy' ? 'bg-green-500' :
@@ -1033,6 +1067,7 @@ export default function BeachCleanupGame() {
   const [scoutActive, setScoutActive] = useState(false);
   const [cameoHeads, setCameoHeads] = useState<number[]>([]);
   const [intro, setIntro] = useState(false);
+  const [playerHead, setPlayerHead] = useState<number | null>(null);
   const [, setTick] = useState(0);
 
   // Live game state lives in refs; the rAF loop mutates them and forces a re-render.
@@ -1259,6 +1294,9 @@ export default function BeachCleanupGame() {
     } else {
       setCameoHeads([scoutQueueRef.current.shift()!]);
     }
+
+    // the volunteer doing the cleanup is a random scout each level too
+    setPlayerHead(Math.floor(Math.random() * SCOUT_HEADS.length));
 
     setScoutActive(false);
     setIntro(true);
@@ -1725,8 +1763,8 @@ export default function BeachCleanupGame() {
               {p.swimming
                 ? (typeof performance !== 'undefined' && performance.now() < diveUntilRef.current
                     ? <DiveSprite />
-                    : <SwimSprite hasBucket={bucketHeld} bucketFill={carried.length} />)
-                : <WalkSprite moving={p.moving} hasBucket={bucketHeld} bucketFill={carried.length} />}
+                    : <SwimSprite hasBucket={bucketHeld} bucketFill={carried.length} headSrc={playerHead !== null ? SCOUT_HEADS[playerHead].src : undefined} />)
+                : <WalkSprite moving={p.moving} hasBucket={bucketHeld} bucketFill={carried.length} headSrc={playerHead !== null ? SCOUT_HEADS[playerHead].src : undefined} />}
             </div>
           </div>
 
@@ -1751,7 +1789,7 @@ export default function BeachCleanupGame() {
               <div className="speech-bubble">{LEVEL_FACTS[level - 1]}</div>
               <div className="h-24 sm:h-32 flex items-stretch -space-x-2">
                 {cameoHeads.map(i => (
-                  <BobbleScout key={i} headSrc={SCOUT_HEADS[i].src} uniform={SCOUT_HEADS[i].uniform} />
+                  <BobbleScout key={i} index={i} />
                 ))}
               </div>
             </div>
