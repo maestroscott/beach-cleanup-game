@@ -1004,6 +1004,95 @@ function TrashCan() {
   );
 }
 
+// ===== Ocean Ambience (synthesized — no audio files needed) =====
+
+interface Ambience {
+  ctx: AudioContext;
+  master: GainNode;
+  stop: () => void;
+}
+
+function createAmbience(): Ambience | null {
+  try {
+    const ctx = new AudioContext();
+    const master = ctx.createGain();
+    master.gain.value = 0.35;
+    master.connect(ctx.destination);
+
+    // rolling surf: brownian noise through a low-pass, with a slow swell LFO
+    const seconds = 4;
+    const buf = ctx.createBuffer(1, seconds * ctx.sampleRate, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.5;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    noise.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 550;
+    const surf = ctx.createGain();
+    surf.gain.value = 0.5;
+    const swell = ctx.createOscillator();
+    swell.frequency.value = 0.08; // one wave roughly every 12s
+    const swellDepth = ctx.createGain();
+    swellDepth.gain.value = 0.3;
+    swell.connect(swellDepth);
+    swellDepth.connect(surf.gain);
+    noise.connect(lp);
+    lp.connect(surf);
+    surf.connect(master);
+    noise.start();
+    swell.start();
+
+    // distant seagull cries now and then
+    let gullTimer = 0;
+    const cry = () => {
+      const t0 = ctx.currentTime + 0.05;
+      const calls = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < calls; k++) {
+        const t = t0 + k * (0.3 + Math.random() * 0.12);
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        const band = ctx.createBiquadFilter();
+        band.type = 'bandpass';
+        band.frequency.value = 2500;
+        band.Q.value = 3.5;
+        const g = ctx.createGain();
+        osc.frequency.setValueAtTime(1100 + Math.random() * 150, t);
+        osc.frequency.exponentialRampToValueAtTime(2000, t + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(850, t + 0.26);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.07, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(band);
+        band.connect(g);
+        g.connect(master);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      }
+      gullTimer = window.setTimeout(cry, 7000 + Math.random() * 15000);
+    };
+    gullTimer = window.setTimeout(cry, 2500 + Math.random() * 5000);
+
+    return {
+      ctx,
+      master,
+      stop: () => {
+        clearTimeout(gullTimer);
+        try { noise.stop(); swell.stop(); } catch { /* already stopped */ }
+        ctx.close().catch(() => {});
+      },
+    };
+  } catch {
+    return null; // no AudioContext (old browser) — play silently
+  }
+}
+
 // ===== Helpers =====
 
 function rand(min: number, max: number) {
@@ -1080,6 +1169,8 @@ export default function BeachCleanupGame() {
   const [cameoHeads, setCameoHeads] = useState<number[]>([]);
   const [intro, setIntro] = useState(false);
   const [playerHead, setPlayerHead] = useState<number | null>(null);
+  const [muted, setMuted] = useState(false);
+  const ambienceRef = useRef<Ambience | null>(null);
   const [, setTick] = useState(0);
 
   // Live game state lives in refs; the rAF loop mutates them and forces a re-render.
@@ -1580,8 +1671,33 @@ export default function BeachCleanupGame() {
     else keysRef.current.delete(dir);
   };
 
-  const handleStart = () => { setScore(0); setLevel(1); };
-  const handleReplay = () => { setScore(0); setLevel(1); };
+  // ----- Ocean ambience: runs during levels, stops on the final page -----
+  const startAmbience = useCallback(() => {
+    if (!ambienceRef.current) {
+      ambienceRef.current = createAmbience();
+      if (ambienceRef.current && muted) ambienceRef.current.master.gain.value = 0;
+    }
+  }, [muted]);
+
+  useEffect(() => {
+    if (level === 6 && ambienceRef.current) {
+      ambienceRef.current.stop();
+      ambienceRef.current = null;
+    }
+  }, [level]);
+
+  useEffect(() => () => { ambienceRef.current?.stop(); }, []);
+
+  const toggleMute = () => {
+    setMuted(m => {
+      const next = !m;
+      if (ambienceRef.current) ambienceRef.current.master.gain.value = next ? 0 : 0.35;
+      return next;
+    });
+  };
+
+  const handleStart = () => { setScore(0); setLevel(1); startAmbience(); };
+  const handleReplay = () => { setScore(0); setLevel(1); startAmbience(); };
 
   const p = playerRef.current;
   const near = nearRef.current;
@@ -1627,7 +1743,7 @@ export default function BeachCleanupGame() {
       {/* ===== Game Levels ===== */}
       {cfg && (
         <div
-          className="beach-scene relative w-full aspect-[4/3] rounded-xl shadow-md overflow-hidden select-none touch-none"
+          className={`beach-scene bg-level-${level} relative w-full aspect-[4/3] rounded-xl shadow-md overflow-hidden select-none touch-none`}
           onClick={handleSceneClick}
         >
           {/* Clouds */}
@@ -1657,8 +1773,17 @@ export default function BeachCleanupGame() {
 
           {/* HUD */}
           <div className="absolute top-0 left-0 right-0 p-2 sm:p-3 flex justify-between items-start pointer-events-none z-50">
-            <div className="bg-black/50 text-white rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm font-bold backdrop-blur-sm">
-              Score: {score}
+            <div className="flex items-center gap-1.5">
+              <div className="bg-black/50 text-white rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm font-bold backdrop-blur-sm">
+                Score: {score}
+              </div>
+              <button
+                onClick={(e) => { e.stopPropagation(); toggleMute(); }}
+                className="bg-black/50 text-white rounded-lg px-2 py-1 text-xs sm:text-sm backdrop-blur-sm pointer-events-auto"
+                aria-label={muted ? 'Unmute ocean sounds' : 'Mute ocean sounds'}
+              >
+                {muted ? '🔇' : '🔊'}
+              </button>
             </div>
             <div className="bg-black/50 text-white rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm font-bold backdrop-blur-sm text-center">
               Level {level}/5

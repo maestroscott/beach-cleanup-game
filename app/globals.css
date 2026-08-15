@@ -27,7 +27,9 @@ body {
 
 /* ===== Beach Scene ===== */
 
-.beach-scene {
+/* Level 1 keeps the classic morning beach; later levels shift through the day. */
+.beach-scene,
+.beach-scene.bg-level-1 {
   background:
     linear-gradient(180deg,
       #87CEEB 0%,
@@ -43,6 +45,87 @@ body {
       #E8D9A0 60%,
       #F0DCA0 75%,
       #F5E6B8 100%
+    );
+}
+
+/* Level 2: bright midday — vivid blues, sun-bleached sand */
+.beach-scene.bg-level-2 {
+  background:
+    linear-gradient(180deg,
+      #7DD3FC 0%,
+      #E0F2FE 18%,
+      #4FC3E8 25%,
+      #0284C7 26%,
+      #0369A1 34%,
+      #22A7D9 42%,
+      #85D8E8 45%,
+      #E2CD96 47%,
+      #EDDCA8 50%,
+      #F4E4B2 55%,
+      #F8EBBE 60%,
+      #FBF0C8 75%,
+      #FFF6D8 100%
+    );
+}
+
+/* Level 3: golden hour — warm sky, honey sand */
+.beach-scene.bg-level-3 {
+  background:
+    linear-gradient(180deg,
+      #FCE9B8 0%,
+      #FDF2D0 18%,
+      #E8C070 25%,
+      #2E86C1 26%,
+      #2874A6 34%,
+      #4AA3C9 42%,
+      #90CBD8 45%,
+      #DDB878 47%,
+      #E5C68E 50%,
+      #ECD29E 55%,
+      #F0DAA8 60%,
+      #F4E0B0 75%,
+      #F8E8C0 100%
+    );
+}
+
+/* Level 4: sunset — pink and orange sky over deep teal water */
+.beach-scene.bg-level-4 {
+  background:
+    linear-gradient(180deg,
+      #FDBA74 0%,
+      #FDA4AF 14%,
+      #E9A8D8 21%,
+      #B195E0 25%,
+      #1E5F8E 26%,
+      #174E75 34%,
+      #2E7EA6 42%,
+      #6FB3C8 45%,
+      #D3AE82 47%,
+      #DBBA90 50%,
+      #E2C49A 55%,
+      #E6CAA2 60%,
+      #EAD0AA 75%,
+      #EED8B6 100%
+    );
+}
+
+/* Level 5: storm surge — brooding gray sky, slate sea, dim sand */
+.beach-scene.bg-level-5 {
+  background:
+    linear-gradient(180deg,
+      #94A3B8 0%,
+      #B8C4CE 18%,
+      #64748B 25%,
+      #33526E 26%,
+      #2C4A63 34%,
+      #3E6B85 42%,
+      #7CA4B2 45%,
+      #C2B48E 47%,
+      #CBBF9A 50%,
+      #D2C7A2 55%,
+      #D7CDA8 60%,
+      #DCD2AE 75%,
+      #E2DAB8 100%
     );
 }
 
